@@ -98,25 +98,32 @@ h1{font-size:21px;gap:5px}
 .dock{font-size:min(1.94vw,14px)}
 }
 @media(max-width:620px){
-:root{--dial:min(92vw,54svh,calc((100svh - 315px) / 1.265))}
-main{padding-top:80px;padding-bottom:max(25px,env(safe-area-inset-bottom));gap:clamp(40px,7.5svh,86px)}
+:root{--dial:min(73vw,36vh,320px);--dial:min(73vw,36svh,320px)}
+main{padding-top:max(82px,13vh);padding-top:max(82px,13svh);padding-bottom:max(32px,6svh,env(safe-area-inset-bottom));gap:48px;justify-content:space-between}
+.modes{width:48%;height:12.3%}
+.modes button{position:relative;font-size:clamp(12px,.94em,16px)}
+.modes button:after{content:"";position:absolute;inset:-7px 0}
+#go{font-size:clamp(13px,1.06em,17px);height:max(36px,2.7em)}
+#reset{width:max(34px,2.6em);height:max(34px,2.6em);position:relative}
+#reset:after{content:"";position:absolute;inset:-4px}
+.action{top:69%}
+.clock .percent{font-size:max(10px,.74em);top:80.5%;white-space:nowrap}
 .dock{flex-direction:column;padding:.7em .52em .22em;gap:.1em;font-size:min(3.57vw,15px);width:min(94vw,395px)}
 .sounds{width:100%;justify-content:space-around;gap:0}
 .sounds button{width:16.4%;font-size:.92em}
 .volume{border:0;padding:0;height:3.1em}
 #volume{width:10.5em}
 .score span{display:none}
-.modes button{font-size:.93em}
-.adjust:after{inset:-.55em}
+.adjust:after{inset:-.75em}
 }
 @media(max-width:375px){h1{font-size:18px}header{gap:6px}.score{padding:0 8px}}
 @media(max-height:765px) and (max-width:620px){
-  :root{--dial:min(91vw,max(272px,calc((100svh - 252px) / 1.265)))}
-  main{padding-top:68px;padding-bottom:22px;gap:36px}
+  :root{--dial:min(74vw,max(234px,37vh));--dial:min(74vw,max(234px,37svh))}
+  main{padding-top:clamp(68px,11vh,82px);padding-bottom:clamp(22px,4.8vh,36px);gap:40px}
   .dock{font-size:min(3.55vw,13.5px)}
 }
 @media(max-height:620px) and (orientation:landscape){
-  :root{--dial:min(max(190px,calc((100svh - 87px) / 1.265)),48vw)}
+  :root{--dial:min(max(190px,calc((100svh - 105px) / 1.265)),39vw,310px)}
   main{flex-direction:row;gap:5vw;padding:55px 0 21px}
   header{top:10px}header button,.score{height:33px}header button{width:33px}
   h1{font-size:18px}.dock{font-size:min(3.35vh,2.15vw);width:auto;flex-direction:column;padding:.7em;gap:.2em}
@@ -270,17 +277,16 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <dialog id="ask"><h2>结束这一轮吗？</h2><p>本轮进度会清零。</p><form method="dialog"><button value="cancel">取消</button><button class="primary" value="yes">确定</button></form></dialog>
 <dialog id="done"><svg viewBox="0 0 40 40"><use href="#star"/></svg><h2></h2><p></p><form method="dialog"><button value="skip">稍后再说</button><button class="primary" value="next"></button></form></dialog>
 <script>const tracks={"piano":"./piano.m4a","box":"./moonlight.m4a","rain":"./rain.m4a","forest":"./forest.m4a","wave":"./wave.m4a"};
-// One native player keeps playback attached to the original tap in mobile WebViews.
-function mobilePlayer(trims){
+// Keep one complete recording in memory. Never seek over the network at a loop.
+function mobilePlayer(trims,durations,context){
   const player=document.createElement('audio')
   player.setAttribute('playsinline','')
   player.setAttribute('webkit-playsinline','')
-  player.setAttribute('preload','none')
-  player.loop=true
+  player.preload='auto'
   player.hidden=true
   document.body.append(player)
-  let kind='none',file='',status='idle',generation=0,gain=.65
-  let watchdog,previous=0,stalledAt=0,alternate=false
+  let kind='none',status='idle',generation=0,gain=.65,offset=0
+  let asset,node,bus,started,watchdog,controller,preferNative=false
   function report(next){
     if(next===status)return
     status=next
@@ -288,83 +294,153 @@ function mobilePlayer(trims){
   }
   function volume(value){
     gain=value
+    const level=Math.min(1,value*(trims[kind]||1)*1.35)
     player.muted=value===0
-    player.volume=Math.min(1,value*(trims[kind]||1)*1.35)
+    player.volume=level
+    if(bus)bus.gain.setTargetAtTime(level,bus.context.currentTime,.016)
+  }
+  function detach(){
+    player.onerror=null
+    player.pause()
+    if(node){
+      if(started!==undefined)node.stop()
+      node.disconnect()
+      bus.disconnect()
+      node=bus=started=undefined
+    }
+  }
+  function discard(){
+    player.removeAttribute('src')
+    player.load()
+    if(asset?.url)URL.revokeObjectURL(asset.url)
+    asset=null
   }
   function stop(keep=false){
-    generation++
+    ++generation
     clearInterval(watchdog)
+    controller?.abort()
+    if(!keep)offset=0
+    else if(node)offset=(node.context.currentTime-started)%durations[kind]
+    else if(asset&&player.src===asset.url)offset=player.currentTime
+    detach()
+    if(!keep)discard()
     kind='none'
-    player.pause()
-    if(!keep){
-      file=''
-      player.removeAttribute('src')
-      player.load()
-    }
     report('idle')
   }
   function retry(){
-    if(kind==='none')return
-    clearInterval(watchdog)
-    generation++
-    player.pause()
+    stop(true)
     report('retry')
   }
-  function begin(source){
-    const id=++generation
-    clearInterval(watchdog)
+  // Prime the native fallback during the tap, before asynchronous loading.
+  // The short silent PCM clip is never used as a loop or a timer.
+  function prime(){
+    const wav='RIFF'+String.fromCharCode(196,0,0,0)+'WAVEfmt '+
+      String.fromCharCode(16,0,0,0,1,0,1,0,64,31,0,0,128,62,0,0,2,0,16,0)+
+      'data'+String.fromCharCode(160,0,0,0)+'\0'.repeat(160)
+    player.loop=false
+    player.src='data:audio/wav;base64,'+btoa(wav)
+    try{player.play()?.catch(()=>{})}catch{}
+  }
+  function play(next,keep=false,backup=false){
+    if(next==='none'){stop(keep);return}
+    if(next===kind&&['loading','playing'].includes(status))return
+    const reuse=asset?.name===next
+    stop(reuse)
+    kind=next
+    const id=generation
+    const ctx=preferNative?null:context()
+    if(!reuse&&ctx?.state!=='running')prime()
     report('loading')
-    const fail=err=>{
-      if(generation!==id)return
-      if(err?.name==='NotAllowedError'){retry();return}
-      const backup=tracks[kind]
-      if(!alternate&&backup?.startsWith('./')){
-        alternate=true
-        begin(backup)
-      }else retry()
+    const track=tracks[kind],online=track.startsWith('./')
+    let last=performance.now(),previous=0,engine='loading'
+    function fallback(error){
+      if(id!==generation)return
+      if(error?.name==='NotAllowedError'){retry();return}
+      const canFallback=online&&!backup&&asset?.format!=='aac'
+      stop(false)
+      if(canFallback)play(next,false,true)
+      else report('retry')
     }
-    if(source!==file||player.error){
-      player.src=source
-      file=source
-      player.load()
+    function native(){
+      if(id!==generation)return
+      detach()
+      engine='native'
+      last=performance.now()
+      player.loop=true
+      player.onerror=()=>{if(player.error)fallback(player.error)}
+      if(!asset.url)asset.url=URL.createObjectURL(asset.blob)
+      if(player.src!==asset.url)player.src=asset.url
+      volume(gain)
+      previous=offset
+      try{
+        if(offset)player.currentTime=offset
+        player.play()?.catch(fallback)
+      }catch(e){fallback(e)}
     }
-    volume(gain)
-    previous=player.currentTime
-    stalledAt=performance.now()
-    player.onerror=()=>{if(player.error)fail(player.error)}
+    function buffered(){
+      engine='buffer'
+      last=performance.now()
+      previous=ctx.currentTime
+      node=ctx.createBufferSource()
+      node.buffer=asset.buffer
+      node.loop=true
+      node.loopStart=asset.format==='aac'?1:0
+      node.loopEnd=Math.min(node.buffer.duration,node.loopStart+durations[kind])
+      bus=ctx.createGain()
+      bus.gain.value=0
+      node.connect(bus).connect(ctx.destination)
+      volume(gain)
+      node.start(0,node.loopStart+offset)
+      started=ctx.currentTime-offset
+    }
+    async function load(){
+      if(!asset){
+        const fetcher=controller=new AbortController()
+        const format=backup||!online?'aac':'mp3'
+        const url=online?(format==='aac'?track:track.replace(/\.m4a$/,'.mp3')):'data:audio/mp4;base64,'+track
+        const res=await fetch(online&&next==='box'?url+'?v=calm3':url,{signal:fetcher.signal})
+        if(!res.ok||res.status===206)throw Error('Incomplete audio')
+        const blob=await res.blob()
+        if(id!==generation)return
+        if(blob.size<durations[next]*15000)throw Error('Incomplete audio')
+        asset={name:next,format,blob}
+      }
+      // Only use Web Audio after its clock actually advances on this phone.
+      if(ctx&&ctx.state==='running'){
+        try{
+          const current=asset
+          if(!current.buffer)current.buffer=await ctx.decodeAudioData(await current.blob.arrayBuffer())
+          if(id!==generation)return
+          if(current.buffer.duration<durations[next]-.04){fallback();return}
+          if(ctx.state==='running'&&ctx.currentTime>0){
+            buffered()
+            return
+          }
+        }catch{}
+      }
+      native()
+    }
     watchdog=setInterval(()=>{
       if(generation!==id)return
-      // A resolved play() alone doesn't guarantee that the media clock has moved.
-      if(!player.paused&&player.currentTime!==previous&&player.readyState>=2){
-        previous=player.currentTime
-        stalledAt=performance.now()
+      const now=performance.now()
+      const clock=node?ctx.currentTime:player.currentTime
+      if(engine!=='loading'&&clock!==previous&&(node?ctx.state==='running':!player.paused&&player.readyState>=2)){
+        previous=clock
+        last=now
         report('playing')
-      }else if(!document.hidden){
-        const delay=performance.now()-stalledAt
-        if(delay>12000)fail()
-        else if(delay>5000)report('slow')
-        else if(delay>1400)report('loading')
-      }else stalledAt=performance.now()
+      }else if(document.hidden)last=now
+      else if(node&&now-last>1100){
+        offset=Math.max(0,ctx.currentTime-started)%durations[next]
+        preferNative=true
+        native()
+      }else if(now-last>30000)fallback()
+      else if(now-last>5000)report('slow')
+      else if(now-last>1400)report('loading')
     },240)
-    try{
-      // Do not fetch, await decoding, or wait for a timer before this call.
-      player.play()?.catch(fail)
-    }catch(err){fail(err)}
-  }
-  function play(next,keep=false){
-    if(next==='none'){stop(keep);return}
-    if(next===kind&&status==='playing'&&!player.paused)return
-    const track=tracks[next]
-    const online=track.startsWith('./')
-    const resume=file&&(next===kind||kind==='none')&&!player.error&&status!=='slow'
-    const src=online?track.replace(/\.m4a$/,'.mp3'):'data:audio/mp4;base64,'+track
-    const same=resume&&(file===src||file===track)
-    kind=next
-    alternate=same?file===track:false
-    begin(same?file:src)
+    load().catch(fallback)
   }
   document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden&&kind!=='none'&&player.paused&&status==='playing')retry()
+    if(!document.hidden&&kind!=='none'&&!node&&player.paused&&status==='playing')retry()
   })
   return {play,volume,stop}
 }
@@ -376,7 +452,7 @@ const soundscape=(()=>{
   const trim={rain:.87,forest:1.31,wave:.86,box:.58,piano:.67}
   const native=/Android|iPhone|iPad|iPod|MicroMessenger|Mobile/i.test(navigator.userAgent)||
     navigator.maxTouchPoints>1||!(window.AudioContext||window.webkitAudioContext)
-  const mobile=native?mobilePlayer(trim):null
+  const mobile=native?mobilePlayer(trim,duration,()=>init()?ctx:null):null
   let ctx,master,level=.4,scene,request=0,wanted='none',cached,bookmark
   function init(){
     if(!ctx){
@@ -489,7 +565,7 @@ const scenery=(()=>{
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const {PI,sin,cos,min,max}=Math
   const tau=PI*2
-  let w,h,u,portrait,scene,elapsed=0,last=0,frame=0,frozen=false
+  let w,h,u,portrait,phone,scene,elapsed=0,last=0,frame=0,frozen=false
   let seed=782
   const rand=()=>((seed=seed*16807%2147483647)/2147483647)
   const field=Array.from({length:340},()=>[rand(),rand(),rand(),rand(),rand()])
@@ -534,7 +610,7 @@ const scenery=(()=>{
     ctx.lineCap='round'
     for(let i=0;i<count;i++){
       const [a,b,c,d,e]=field[i]
-      const x=a*(w+65)-45,y=h*(.74+b*.265)
+      const x=a*(w+65)-45,y=h*(phone ? .56+b*.42 : .74+b*.265)
       const cycle=2.6+d*1.8
       const phase=(c+t/cycle)%1
       const depth=.55+e*.6
@@ -566,7 +642,7 @@ const scenery=(()=>{
     }
     clouds(t,.84)
     ctx.lineWidth=3*u;ctx.strokeStyle='#5ea6bf';ctx.lineCap='round'
-    for(const [a,b,r] of [[.78,.35,15],[.83,.31,10],[.89,.34,12]]){
+    for(const [a,b,r] of (phone?[[.76,.21,16],[.84,.177,12],[.91,.216,14]]:[[.78,.35,15],[.83,.31,10],[.89,.34,12]])){
       const x=a*w+12*u*sin(.17*t),y=b*h+4*u*sin(.72*t+a*64),s=r*u
       ctx.beginPath();ctx.moveTo(x-s,y)
       ctx.quadraticCurveTo(x-s*.36,y,x,y+s*.43)
@@ -574,7 +650,7 @@ const scenery=(()=>{
     }
     const layers=['#89dfea','#5ed3e3','#43c2db','#31abd3','#3899c9']
     layers.forEach((color,i)=>{
-      const level=h*(.52+i*.104),amplitude=(5+i*4.2)*u
+      const level=h*(phone ? .53+i*.071 : .52+i*.104),amplitude=(5+i*4.2)*u
       const k=tau/((270+i*58)*u), speed=.54+i*.12
       const surface=x=>level+amplitude*(sin(k*x-speed*t+i*1.86)+.41*sin(k*x*1.69-speed*t*1.31+i*.41))
       ctx.beginPath();ctx.moveTo(-4,surface(-4))
@@ -600,7 +676,7 @@ const scenery=(()=>{
     colors.forEach((color,i)=>{
       const size=u*(1.13+.5*i)
       const step=46*size
-      const ridge=x=>h*(.74+i*.126)+u*28*sin(x/(180*u)+i*2)
+      const ridge=x=>h*(phone ? .67+i*.088 : .74+i*.126)+u*28*sin(x/(180*u)+i*2)
       ctx.fillStyle=color
       ctx.beginPath()
       ctx.moveTo(0,h)
@@ -625,7 +701,7 @@ const scenery=(()=>{
   }
   const note=new Path2D('M6 -20 V11 C6 21 -14 22 -14 13 C-14 7 -5 3 2 5 V-20 Q2 -22 6 -20 Q8 -16 15 -12 Q23 -7 17 2 Q18 -6 6 -10 Z')
   function piano(t){
-    const mid=x=>h*.61+sin(x/w*tau*1.35-t*.24)*h*.073
+    const mid=x=>h*(phone ? .626 : .61)+sin(x/w*tau*1.35-t*.24)*h*(phone ? .043 : .073)
     ctx.lineWidth=2*u;ctx.strokeStyle='#ffffff8c'
     for(let n=-2;n<=2;n++){
       ctx.beginPath()
@@ -666,13 +742,14 @@ const scenery=(()=>{
     const ratio=min(devicePixelRatio||1,2,Math.sqrt(3600000/(sky.clientWidth*sky.clientHeight)))
     w=sky.clientWidth;h=sky.clientHeight
     portrait=w<h
+    phone=portrait&&w<=620
     u=max(.48,min(w/820,h/790,1.55))
     canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)
     ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
     if(scene)paint()
   }
   function tick(now){
-    const fps=scene==='none'?12:30
+    const fps=scene==='none'?12:phone?24:30
     if(now-last>=1000/fps-1){
       if(last)elapsed+=min(.1,(now-last)/1000)
       last=now
@@ -792,7 +869,7 @@ function showSound(){
   }
   scenery.select(state.sound,Boolean(state.paused&&!playing))
   const titles={box:'♫ 月光摇篮 · 八音盒',piano:'♫ 花园小调 · 钢琴'}
-  const notice={loading:'正在加载声音…',slow:'加载较慢，点此重试',retry:'声音未播放，点此重试'}
+  const notice={loading:'正在缓冲声音…',slow:'加载较慢，点此重试',retry:'声音未播放，点此重试'}
   const canRetry=!silent&&['slow','retry'].includes(playStatus)
   const song=$('#song')
   song.textContent=silent?'休息时自动静音':notice[playStatus]||(playing?titles[state.sound]||'':'')
