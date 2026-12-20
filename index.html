@@ -151,6 +151,8 @@ body:not(.active) .tracking{display:none}
 #song:enabled{color:#9b452c;background:#fff6ec;box-shadow:0 0 0 2px #ffc9ae}
 #song:enabled::after{content:"";position:absolute;inset:-.45em}
 #song:enabled:hover,#song:enabled:active{transform:translateX(-50%)}
+#song:enabled{min-height:34px;min-width:148px;background:#fff9ee;box-shadow:0 2px 0 #edc49f,0 0 0 1px #ffc9ae;font-size:max(13px,.88em)}
+@media(max-height:620px) and (orientation:landscape){#song:enabled{top:calc(100% + .25em);min-height:28px}}
 </style>
 <!--
 # 小番茄钟声音来源
@@ -341,9 +343,13 @@ function mobilePlayer(trims,durations,context){
     player.src='data:audio/wav;base64,'+btoa(wav)
     try{player.play()?.catch(()=>{})}catch{}
   }
+  function awake(){
+    if(node)return node.context.state==='running'
+    return !player.paused&&player.readyState>=2
+  }
   function play(next,keep=false,backup=false){
     if(next==='none'){stop(keep);return}
-    if(next===kind&&['loading','playing'].includes(status))return
+    if(next===kind&&(status==='loading'||(status==='playing'&&awake())))return
     const reuse=asset?.name===next
     stop(reuse)
     kind=next
@@ -440,9 +446,9 @@ function mobilePlayer(trims,durations,context){
     load().catch(fallback)
   }
   document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden&&kind!=='none'&&!node&&player.paused&&status==='playing')retry()
+    if(!document.hidden&&kind!=='none'&&status==='playing'&&!awake())retry()
   })
-  return {play,volume,stop}
+  return {play,volume,stop,awake}
 }
 
 // Each recording includes one second of cyclic padding on either side.
@@ -554,7 +560,11 @@ const soundscape=(()=>{
     master.disconnect()
     master=null
   }
-  return {init,play,volume,ding,silence,native}
+  function awake(){
+    if(mobile)return mobile.awake()
+    return ctx?.state==='running'
+  }
+  return {init,play,volume,ding,silence,native,awake}
 })()
 
 // All artwork is local. A single animation clock drives only the selected scene.
@@ -821,7 +831,7 @@ const total=()=>state[state.mode]*60000
 const remaining=()=>state.end?Math.max(0,state.end-Date.now()):state.paused||total()
 const isActive=()=>!!(state.end||state.paused)
 const focus=()=>state.mode==='focus'
-let playing=false,playStatus='idle',lastVolume=state.volume||40, wakeLock
+let restoring=false,playing=false,playStatus='idle',lastVolume=state.volume||40, wakeLock
 async function stayAwake(){
   if(!navigator.wakeLock||document.hidden||!state.end||wakeLock)return
   try{
@@ -832,6 +842,7 @@ async function stayAwake(){
   }catch{}
 }
 function stopSound(keep=false){
+  state.preview=false
   playStatus='idle'
   soundscape.play('none',keep)
   playing=false
@@ -840,6 +851,7 @@ function stopSound(keep=false){
 function startSound(){
   if(!focus()){stopSound();return}
   if(!soundscape.native)soundscape.init()
+  state.preview=!isActive()&&state.sound!=='none'
   playing=!soundscape.native&&state.sound!=='none'
   soundscape.play(state.sound)
   if(soundscape.native&&state.end&&state.bell)soundscape.init()
@@ -849,6 +861,7 @@ function startSound(){
 window.addEventListener('soundstate',event=>{
   playStatus=event.detail
   playing=playStatus==='playing'
+  if(playing)restoring=false
   showSound()
 })
 $('#song').onclick=()=>{
@@ -870,6 +883,8 @@ function showSound(){
   scenery.select(state.sound,Boolean(state.paused&&!playing))
   const titles={box:'♫ 月光摇篮 · 八音盒',piano:'♫ 花园小调 · 钢琴'}
   const notice={loading:'正在缓冲声音…',slow:'加载较慢，点此重试',retry:'声音未播放，点此重试'}
+  const names={rain:'小雨声',wave:'海浪声',forest:'森林声',box:'八音盒',piano:'轻音乐'}
+  if(restoring)notice.retry='点一下恢复'+(names[state.sound]||'声音')
   const canRetry=!silent&&['slow','retry'].includes(playStatus)
   const song=$('#song')
   song.textContent=silent?'休息时自动静音':notice[playStatus]||(playing?titles[state.sound]||'':'')
@@ -893,11 +908,13 @@ function setVolume(v){
   state.volume=v
   if(v)lastVolume=v
   soundscape.volume(v/100)
+  if(v&&state.end&&focus()&&state.sound!=='none'&&!playing)startSound()
   showSound();save()
 }
 $('#volume').oninput=e=>setVolume(Number(e.target.value))
 $('#mute').onclick=()=>setVolume(state.volume?0:lastVolume)
 for(const btn of all('[data-sound]'))btn.onclick=()=>{
+  restoring=false
   const sound=btn.dataset.sound
   state.sound=sound===state.sound&&playing?'none':sound
   if(state.sound==='none')stopSound()
@@ -1058,8 +1075,25 @@ setInterval(()=>{
   if(state.end&&!check())updateTime()
   if($('#count').textContent!==String(state.stars[day()]||0))render()
 },100)
-document.addEventListener('visibilitychange',()=>{
-  if(!document.hidden&&!done.open&&!check()){stayAwake();updateTime()}
+function restoreSound(){
+  if(document.hidden||done.open||check()||!focus()||state.paused||!state.volume||state.sound==='none')return
+  if(!state.end&&state.preview===false)return
+  if(playing&&soundscape.awake())return
+  restoring=true
+  if(!soundscape.native&&!soundscape.awake()){
+    playStatus='retry';playing=false;showSound();return
+  }
+  startSound()
+}
+function onReturn(){
+  if(document.hidden||done.open||check())return
+  stayAwake();updateTime();restoreSound()
+}
+document.addEventListener('visibilitychange',onReturn)
+window.addEventListener('pageshow',event=>{if(event.persisted)onReturn()})
+document.addEventListener('WeixinJSBridgeReady',restoreSound)
+document.addEventListener('click',e=>{
+  if(restoring&&playStatus==='retry'&&!e.target.closest('button,input,dialog'))restoreSound()
 })
 window.addEventListener('storage',event=>{
   if(event.key===key){
@@ -1072,11 +1106,6 @@ window.addEventListener('storage',event=>{
 })
 soundscape.volume(state.volume/100)
 if(!check())render()
-if(state.end&&focus()&&state.sound!=='none'){
-  if(soundscape.native){
-    playStatus='retry'
-    showSound()
-  }else document.addEventListener('pointerdown',()=>{if(state.end)startSound()},{once:true})
-}
+restoreSound()
 </script>
 </body></html>
