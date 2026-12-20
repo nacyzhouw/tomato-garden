@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#bce9ff">
+<title>小番茄钟 · 安卓下载</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(#bce9ff,#e1f6ff 57%,#fff3da);color:#55372d;font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:26px 18px}
+main{text-align:center;width:min(100%,400px);min-width:0}
+.mascot{width:100px;position:relative;margin:0 auto -12px;display:block}
+section{padding:26px 24px 21px;border-radius:32px;background:#fffef8;box-shadow:0 6px #f0dfc3,0 17px 30px #6d9ab030}
+h1{font-size:28px;margin:0;letter-spacing:2px}
+p{line-height:1.66;font-size:15px;margin:9px 0 19px}
+a{color:#366681;text-decoration:none;font-weight:600}
+.btn{color:white;background:#fa604e;border-radius:32px;font-size:18px;display:block;padding:14px;box-shadow:0 4px #d94a37}
+small{display:block;font-size:12px;color:#796356;margin:14px 0 18px}
+aside{background:#fff0e3;margin:0 0 16px;border-radius:15px;font-size:14px;padding:12px;text-align:left;line-height:1.65}
+ul{padding:0 0 0 19px;text-align:left;font-size:14px;line-height:1.6;color:#624939}li{margin:7px 0}li::marker{color:#f78056}
+footer{margin-top:23px;font-size:14px}
+details{font-size:12px;color:#84695a;overflow-wrap:anywhere}summary{cursor:pointer}
+</style></head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <radialGradient id="skin" cx=".41" cy=".22" r=".8">
+  <stop stop-color="#ff9270"/><stop offset=".58" stop-color="#ff6552"/><stop offset=".87" stop-color="#fa493c"/><stop offset="1" stop-color="#e5402b"/>
+ </radialGradient>
+ <linearGradient id="stem" x2=".2" y2="1"><stop stop-color="#b8e960"/><stop offset=".55" stop-color="#84cc47"/><stop offset="1" stop-color="#52a43f"/></linearGradient>
+ <symbol id="tomato" viewBox="0 0 200 176">
+  <path d="M100 39C157 20 194 58 193 108C192 161 144 177 100 173C44 179 6 154 7 109C6 59 44 21 100 39" fill="url(#skin)" stroke="#df4430" stroke-width="3"/>
+  <path d="M30 88Q36 70 53 64" fill="none" stroke="#ffb998" stroke-width="9" stroke-linecap="round"/><ellipse cx="26" cy="102" rx="4" ry="5" fill="#ffb998"/>
+  <g class="face">
+   <g fill="#ff9885"><ellipse cx="47" cy="118" rx="15" ry="9"/><ellipse cx="153" cy="118" rx="15" ry="9"/></g>
+   <path stroke="#ff6957" stroke-width="2.7" stroke-linecap="round" d="M43 115l-2 5m9-5-2 5m9-5-2 5m93-5-2 5m9-5-2 5m9-5-2 5"/>
+   <g fill="#4b2826" class="eyes"><ellipse cx="63" cy="100" rx="8.5" ry="11"/><ellipse cx="137" cy="100" rx="8.5" ry="11"/>
+   <g fill="white"><circle cx="60.5" cy="96" r="3"/><circle cx="134.5" cy="96" r="3"/></g></g>
+   <path d="M89 109Q100 113 111 109C110 129 90 129 89 109Z" fill="#53292a" stroke="#53292a" stroke-width="4" stroke-linejoin="round"/>
+   <path d="M93 119Q100 114 107 119Q100 129 93 119" fill="#ff9a8d"/>
+  </g>
+  <path d="M48 45Q65 23 94 34L108 35Q137 26 160 49Q142 59 121 53Q120 69 90 73Q82 62 87 54Q68 63 48 45" fill="#d53e2f" opacity=".55"/>
+  <path d="M97 35Q101 14 111 5Q118 0 123 8Q126 12 121 16Q111 21 108 34Q135 21 155 41Q138 51 117 46Q113 61 88 67Q83 55 91 44Q69 56 47 41Q66 23 97 35Z" stroke-linejoin="round" stroke="#479337" stroke-width="3.5" fill="url(#stem)"/>
+  <path d="M61 40Q71 35 81 37M95 55L101 47" stroke="#d3f781" stroke-width="4" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="sparkle" viewBox="0 0 42 50"><path d="M18 4Q21 -3 24 4C27 18 30 19 39 22Q45 25 39 28C29 31 27 34 24 46Q21 53 18 46C15 34 13 31 3 28Q-3 25 3 22C13 19 15 16 18 4" fill="currentColor"/></symbol>
+ <symbol id="star" viewBox="0 0 40 40"><path d="M16 5Q20 -2 24 5L28 12L36 14Q42 15 37 21L32 27L33 35Q33 40 26 37L20 34L13 37Q6 40 7 33L8 26L3 21Q-2 15 5 14L13 12Z" fill="#ffd452" stroke="#f6a72c" stroke-width="2.5"/><path d="M18 11L20 7" stroke="#fff7bc" stroke-linecap="round" stroke-width="3.5"/></symbol>
+</defs></svg>
+
+<main>
+<svg class="mascot" viewBox="0 0 200 176" aria-hidden="true"><use href="#tomato"/></svg>
+<section>
+<h1>小番茄钟</h1>
+<p>锁屏听海浪，专注到点轻轻提醒。</p>
+<aside id="wechat" hidden>在微信里，请先点右上角「···」，选择「在浏览器打开」，再下载安装包。</aside>
+<a class="btn" href="./tomato-garden.apk" download="tomato-garden.apk">免费下载安卓版</a>
+<small>Android 8.0 及以上 · v1.0 · 9.6 MB</small>
+<ul>
+<li>请家长协助安装。无需注册，五种声音都可以离线播放。</li>
+<li>首次使用请允许通知。选好声音，点「开始专注」，再左滑返回或锁屏。</li>
+<li>休息时保持安静。强行停止应用会中断计时和音乐。</li>
+</ul>
+<details><summary>查看安装包 SHA-256 校验值</summary><code>f6838968835e794f70ba314fdf675fcab73259f24b07eb9213f3e3584fa79654</code></details>
+</section>
+<footer><a href="./?v=resume4">直接使用网页版</a></footer>
+</main>
+<script>document.getElementById('wechat').hidden=!/MicroMessenger/i.test(navigator.userAgent)</script>
+</body></html>
