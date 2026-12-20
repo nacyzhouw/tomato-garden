@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c7ecff">
+<title>小番茄钟</title>
+<style>*{box-sizing:border-box}
+:root{--ink:#593c31;--red:#ff6351;--accent:var(--red);--shadow:#df4636;--wash:#ffece2;--dial:min(53vh,90vw,560px);--dial:min(53svh,90vw,560px);--white:#fffdf6;color:var(--ink);font-family:ui-rounded,"PingFang SC","Microsoft YaHei",sans-serif;background:#c9eeff}
+body{margin:0;min-width:300px}
+body.rest{--accent:#63bd79;--shadow:#3c985d;--wash:#e3f4dc}
+button,input{font:inherit;color:inherit;cursor:pointer;border:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{appearance:none;display:inline-flex;align-items:center;justify-content:center;padding:0;background:transparent;font-weight:650;transition:transform .15s,background-color .2s;user-select:none}
+button:focus-visible,input:focus-visible{outline:3px solid #3b90dc;outline-offset:4px}
+button:disabled{opacity:.35;cursor:default}
+@media(hover:hover){button:enabled:hover{transform:translateY(-2px);filter:brightness(1.025)}}
+button:enabled:active{transform:translateY(2px) scale(.97)}
+[hidden]{display:none!important}
+svg{display:block;overflow:visible;pointer-events:none}
+.line{stroke:currentColor;stroke-width:2.35;stroke-linecap:round;stroke-linejoin:round;fill:none}
+@property --sky-top{syntax:"<color>";inherits:false;initial-value:#c4e9ff}
+@property --sky-mid{syntax:"<color>";inherits:false;initial-value:#e2f6ff}
+@property --sky-bottom{syntax:"<color>";inherits:false;initial-value:#fff6df}
+.sky{position:fixed;inset:0;overflow:hidden;z-index:-1;pointer-events:none;
+  background:linear-gradient(var(--sky-top),var(--sky-mid) 58%,var(--sky-bottom));
+  transition:--sky-top .42s,--sky-mid .42s,--sky-bottom .42s}
+
+.sky canvas{display:block;width:100%;height:100%}
+header{display:flex;align-items:center;gap:14px;position:absolute;z-index:3;top:clamp(18px,3.6vh,48px);left:3.6vw;right:3.6vw}
+h1{display:flex;align-items:center;gap:10px;font-size:clamp(23px,2vw,34px);margin:0 auto 0 0;letter-spacing:1px;font-weight:850;-webkit-text-stroke:.7px}
+h1 svg{width:1.65em;filter:drop-shadow(0 2px #fff9)}
+header button,.score{height:46px;background:#fffffff2;border-radius:999px;box-shadow:0 4px 0 #72b5d03b,0 5px 16px #70a5ca1a}
+header button{width:46px}
+header button svg{width:52%}
+.score{display:flex;align-items:center;gap:6px;padding:0 19px 0 13px;font-weight:650;font-size:16px}
+.score svg{width:27px;margin-right:2px}
+.score b{font-size:21px;color:#f45c3c;font-family:ui-rounded,"Arial Rounded MT Bold",sans-serif}
+main{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100svh;padding:clamp(65px,8vh,100px) 0 clamp(28px,5vh,80px);gap:clamp(35px,6.8vh,88px)}
+.clock{margin-top:calc(var(--dial) * .265);position:relative;width:var(--dial);height:var(--dial);font-size:calc(var(--dial) * .05);isolation:isolate}
+.buddy{position:absolute;width:40%;top:-26.5%;left:30%;z-index:-1;transform-origin:50% 90%;animation:hello 5s ease-in-out infinite}
+@keyframes hello{0%,80%,100%{transform:rotate(0)}88%{transform:rotate(-5deg)}95%{transform:rotate(2deg)}}
+.paws{position:absolute;width:100%;top:-.9%;left:0}
+.glint{position:absolute;filter:drop-shadow(0 2px 0 #ffae34);color:#ffdb55;animation:shine 2.7s infinite ease-in-out}
+.g1{left:18%;top:-11%;width:6%}.g2{right:19%;top:-15%;width:6.5%;animation-delay:-1.4s}.g3{right:14%;top:-6%;width:3.9%;animation-delay:-.8s}
+@keyframes shine{50%{scale:.8;rotate:9deg}}
+.dial{position:relative;width:100%;height:100%;background:var(--white);border-radius:50%;box-shadow:0 .38em #efdbb6,0 .52em #ae864324,0 .95em 1.55em #52702e33,inset 0 0 0 .2em #fff}
+.meter{position:absolute;inset:0;width:100%}
+.modes,.readout,.action{position:absolute;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center}
+.modes{top:27.6%;background:#f5eddf;border-radius:2em;padding:.18em;width:44%;height:11.4%;box-shadow:inset 0 2px 2px #b8956e18}
+.modes button{border-radius:2em;flex:1;height:100%;font-size:.85em;letter-spacing:.05em;color:#907b69}
+.modes [aria-pressed=true]{background:var(--accent);color:white;box-shadow:0 2px 3px #ad5d4226}
+.readout{width:75%;top:49.6%;justify-content:space-between}
+#time{width:68%}
+#digits{width:100%;overflow:visible}
+.adjust,#reset{border-radius:50%;background:#f7efdf;width:1.96em;height:1.96em;color:#936f57;position:relative}
+.adjust:after{content:"";position:absolute;inset:-.43em}
+.adjust svg{width:58%;stroke-width:3.5}
+.action{top:71.8%;gap:.45em;width:70%}
+.primary{background:linear-gradient(#ffffff13,transparent),var(--accent);color:white;font-weight:750;box-shadow:0 .23em var(--shadow),0 .4em .65em #9b4b2a2b,inset 0 .08em #ffffff30;border-radius:3em;white-space:nowrap;letter-spacing:.045em}
+#go{gap:.38em;height:2.76em;width:9em;font-size:1.04em}
+#go svg{width:1.02em}
+#reset{height:2.65em;width:2.65em;box-shadow:0 .19em #e2cdb0}
+#reset svg{width:48%}
+body.active .adjust{visibility:hidden}
+body.active #go{width:6.6em}
+.dock{background:#fffef6f7;border-radius:1.55em;box-shadow:0 .28em #e3dcad,0 .48em .9em #42682e29,inset 0 0 0 .16em white;display:flex;align-items:center;gap:.85em;padding:.72em 1.28em .72em .82em;font-size:clamp(14px,min(1.85vh,1.6vw),19px)}
+.sounds{display:flex;gap:.44em}
+.sounds button{flex-direction:column;gap:.32em;width:4.65em;height:5em;font-size:.96em;border-radius:1.12em;position:relative}
+.sounds svg{width:2.25em;height:2.25em}
+.sounds [aria-pressed=true]{color:#e84d3b;background:#ffede3;box-shadow:inset 0 0 0 .13em #ff9075}
+.sounds button:hover{background-color:#fff1e2}
+.volume{display:flex;align-items:center;border-left:2px solid #efe6d6;height:3em;padding-left:.55em;gap:.4em}
+#mute{width:2.3em;height:2.3em;color:#87644f}
+#mute svg{width:1.47em;stroke-width:2}
+#volume{appearance:none;margin:0;width:5.25em;height:2.1em;background:transparent;--vol:40%}
+#volume::-webkit-slider-runnable-track{height:.42em;background:linear-gradient(to right,var(--red) var(--vol),#ecdfcf var(--vol));border-radius:1em}
+#volume::-webkit-slider-thumb{appearance:none;background:var(--red);height:1em;width:1em;border-radius:50%;margin-top:-.29em;box-shadow:0 2px 3px #c49d7755}
+#volume::-moz-range-track{height:.42em;background:linear-gradient(to right,var(--red) var(--vol),#ecdfcf var(--vol));border-radius:1em}
+#volume::-moz-range-thumb{background:var(--red);border:none}
+dialog{width:min(375px,91vw);color:var(--ink);text-align:center;padding:30px 26px;border:none;background:var(--white);border-radius:30px;box-shadow:0 8px #ecd9bc,0 18px 55px #47290642}
+dialog::backdrop{background:#39556048;backdrop-filter:blur(5px)}
+dialog h2{margin:0 0 18px;font-size:24px}
+dialog p{margin:14px auto 21px;line-height:1.6;color:#806451}
+dialog button{height:46px;border-radius:25px;background:#f5ecdb;min-width:40%;margin:0 5px}
+dialog .primary{padding:0 20px}
+dialog label{display:flex;align-items:center;justify-content:space-between;font-weight:650;padding:12px 0;border-bottom:1px solid #efe9dc}
+dialog input[type=number]{background:#f4ebdb;padding:8px 4px 8px 9px;text-align:center;border-radius:12px;width:72px;color:var(--shadow);font-weight:bold;cursor:text}
+dialog input[type=checkbox]{accent-color:var(--accent);width:23px;height:23px}
+#note{font-size:14px}
+.close{position:absolute;right:14px;top:17px;min-width:36px;height:36px;font-size:24px}
+#done svg{width:74px;margin:0 auto 14px}
+@media(max-width:780px){
+header{gap:8px;left:4%;right:4%;top:max(17px,env(safe-area-inset-top))}
+header button{width:38px}header button,.score{height:38px}
+h1{font-size:21px;gap:5px}
+.score{padding:0 11px;font-size:14px;gap:4px}
+.score svg{width:21px}.score b{font-size:18px}
+.dock{font-size:min(1.94vw,14px)}
+}
+@media(max-width:620px){
+:root{--dial:min(92vw,54svh,calc((100svh - 315px) / 1.265))}
+main{padding-top:80px;padding-bottom:max(25px,env(safe-area-inset-bottom));gap:clamp(40px,7.5svh,86px)}
+.dock{flex-direction:column;padding:.7em .52em .22em;gap:.1em;font-size:min(3.57vw,15px);width:min(94vw,395px)}
+.sounds{width:100%;justify-content:space-around;gap:0}
+.sounds button{width:16.4%;font-size:.92em}
+.volume{border:0;padding:0;height:3.1em}
+#volume{width:10.5em}
+.score span{display:none}
+.modes button{font-size:.93em}
+.adjust:after{inset:-.55em}
+}
+@media(max-width:375px){h1{font-size:18px}header{gap:6px}.score{padding:0 8px}}
+@media(max-height:765px) and (max-width:620px){
+  :root{--dial:min(91vw,max(272px,calc((100svh - 252px) / 1.265)))}
+  main{padding-top:68px;padding-bottom:22px;gap:36px}
+  .dock{font-size:min(3.55vw,13.5px)}
+}
+@media(max-height:620px) and (orientation:landscape){
+  :root{--dial:min(max(190px,calc((100svh - 87px) / 1.265)),48vw)}
+  main{flex-direction:row;gap:5vw;padding:55px 0 21px}
+  header{top:10px}header button,.score{height:33px}header button{width:33px}
+  h1{font-size:18px}.dock{font-size:min(3.35vh,2.15vw);width:auto;flex-direction:column;padding:.7em;gap:.2em}
+  .sounds{display:grid;grid-template-columns:repeat(3,1fr);gap:.35em}
+  .sounds button{width:4.65em}
+  .volume{border:0}#volume{width:9em}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+body:not(.active) .tracking{display:none}
+#pointer{filter:drop-shadow(0 2px 2px #93512e35)}
+.percent{position:absolute;left:50%;top:82.7%;transform:translateX(-50%);font-size:.68em;font-weight:650;color:#876752;font-variant-numeric:tabular-nums}
+#ticks .passed{stroke:var(--accent);stroke-width:5}
+.dock{position:relative}
+#song{position:absolute;bottom:calc(100% + .7em);left:50%;transform:translateX(-50%);background:#fffdf6f5;padding:.22em .94em;color:#745242;font-size:.88em;line-height:1.55;border-radius:999px;white-space:nowrap;font-weight:600;box-shadow:0 .12em .24em #72543821}
+@media(max-height:800px) and (orientation:portrait){#song{bottom:calc(100% + .35em);font-size:.81em}}
+@media(max-height:740px) and (min-width:621px) and (min-height:621px){#song{bottom:calc(100% + .28em);font-size:.8em}}
+@media(max-height:620px) and (orientation:landscape){#song{bottom:auto;top:calc(100% + .65em)}}
+.rest .sounds button:disabled{opacity:.56}
+.rest .sounds [aria-pressed=true]:disabled{opacity:1;color:#378153;background:#e6f5e8;box-shadow:inset 0 0 0 .13em #77be88}
+.rest .volume{opacity:.56}
+.rest #volume{cursor:default}
+</style>
+<!--
+# 小番茄钟声音来源
+
+- 八音盒《月光摇篮》为本页原创编曲。
+- 轻音乐《花园小调》为本页原创钢琴编曲。
+- 乐器采用 FluidR3 GM 采样的 Music Box 和 Acoustic Grand Piano。采样来源 https://github.com/gleitz/midi-js-soundfonts
+- 环境音取自 https://github.com/remvze/moodist/tree/main/public/sounds 。该项目说明第三方音频分别涉及 Pixabay Content License 和 CC0，未逐条标注适用许可。说明见 https://github.com/remvze/moodist#license
+- 小雨用 rain/light-rain.mp3 和 rain/rain-on-leaves.mp3。森林用 animals/birds.mp3 和 nature/wind-in-trees.mp3。海浪用 nature/waves.mp3。处理包括混合、均衡、循环交叉淡化及响度调整。
+- 每轨为立体声 AAC，采样率 44.1 kHz。用于无缝循环的首尾各 1 秒缓冲不计入曲长。
+
+Fluid (R3) SoundFont
+Copyright (c) 2000-2002, 2008 Frank Wen
+Contributors include Suren M. Seron, Scott Hanan, Steve Aupperle, Chris Gillman, Alex Taubr, Chris Prola, Andrew Klenk, Winfried Hubbe, Dylan, Tim, Gort, Uros Katic and Ethan Winer.
+
+MIDI.js Soundfonts
+Copyright (C) 2012 Benjamin Gleitzman (gleitz@mit.edu)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+-->
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+ <radialGradient id="skin" cx=".41" cy=".22" r=".8">
+  <stop stop-color="#ff9270"/><stop offset=".58" stop-color="#ff6552"/><stop offset=".87" stop-color="#fa493c"/><stop offset="1" stop-color="#e5402b"/>
+ </radialGradient>
+ <linearGradient id="stem" x2=".2" y2="1"><stop stop-color="#b8e960"/><stop offset=".55" stop-color="#84cc47"/><stop offset="1" stop-color="#52a43f"/></linearGradient>
+ <symbol id="tomato" viewBox="0 0 200 176">
+  <path d="M100 39C157 20 194 58 193 108C192 161 144 177 100 173C44 179 6 154 7 109C6 59 44 21 100 39" fill="url(#skin)" stroke="#df4430" stroke-width="3"/>
+  <path d="M30 88Q36 70 53 64" fill="none" stroke="#ffb998" stroke-width="9" stroke-linecap="round"/><ellipse cx="26" cy="102" rx="4" ry="5" fill="#ffb998"/>
+  <g class="face">
+   <g fill="#ff9885"><ellipse cx="47" cy="118" rx="15" ry="9"/><ellipse cx="153" cy="118" rx="15" ry="9"/></g>
+   <path stroke="#ff6957" stroke-width="2.7" stroke-linecap="round" d="M43 115l-2 5m9-5-2 5m9-5-2 5m93-5-2 5m9-5-2 5m9-5-2 5"/>
+   <g fill="#4b2826" class="eyes"><ellipse cx="63" cy="100" rx="8.5" ry="11"/><ellipse cx="137" cy="100" rx="8.5" ry="11"/>
+   <g fill="white"><circle cx="60.5" cy="96" r="3"/><circle cx="134.5" cy="96" r="3"/></g></g>
+   <path d="M89 109Q100 113 111 109C110 129 90 129 89 109Z" fill="#53292a" stroke="#53292a" stroke-width="4" stroke-linejoin="round"/>
+   <path d="M93 119Q100 114 107 119Q100 129 93 119" fill="#ff9a8d"/>
+  </g>
+  <path d="M48 45Q65 23 94 34L108 35Q137 26 160 49Q142 59 121 53Q120 69 90 73Q82 62 87 54Q68 63 48 45" fill="#d53e2f" opacity=".55"/>
+  <path d="M97 35Q101 14 111 5Q118 0 123 8Q126 12 121 16Q111 21 108 34Q135 21 155 41Q138 51 117 46Q113 61 88 67Q83 55 91 44Q69 56 47 41Q66 23 97 35Z" stroke-linejoin="round" stroke="#479337" stroke-width="3.5" fill="url(#stem)"/>
+  <path d="M61 40Q71 35 81 37M95 55L101 47" stroke="#d3f781" stroke-width="4" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="sparkle" viewBox="0 0 42 50"><path d="M18 4Q21 -3 24 4C27 18 30 19 39 22Q45 25 39 28C29 31 27 34 24 46Q21 53 18 46C15 34 13 31 3 28Q-3 25 3 22C13 19 15 16 18 4" fill="currentColor"/></symbol>
+ <symbol id="star" viewBox="0 0 40 40"><path d="M16 5Q20 -2 24 5L28 12L36 14Q42 15 37 21L32 27L33 35Q33 40 26 37L20 34L13 37Q6 40 7 33L8 26L3 21Q-2 15 5 14L13 12Z" fill="#ffd452" stroke="#f6a72c" stroke-width="2.5"/><path d="M18 11L20 7" stroke="#fff7bc" stroke-linecap="round" stroke-width="3.5"/></symbol>
+</defs></svg>
+
+<div class="sky" aria-hidden="true"><canvas></canvas></div>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true">
+<defs>
+ <symbol id="play" viewBox="0 0 24 24"><path d="M5 5Q5 1 9 3L21 10Q24 12 21 14L9 21Q5 23 5 19Z" fill="currentColor"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><rect x="4" y="3" width="6" height="18" rx="2" fill="currentColor"/><rect x="14" y="3" width="6" height="18" rx="2" fill="currentColor"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V5Q4 4 5 4H9M15 4H19Q20 4 20 5V9M4 15V19Q4 20 5 20H9M15 20H19Q20 20 20 19V15"/></symbol>
+ <symbol id="contract" viewBox="0 0 24 24"><path d="M9 4V9H4M15 4V9H20M9 20V15H4M15 20V15H20"/></symbol>
+ <symbol id="loud" viewBox="0 0 24 24"><path d="M3 9H6L11 5Q12 4 12 6V18Q12 20 11 19L6 15H3Z" fill="currentColor"/><path d="M16 9Q19 12 16 15M19 5Q25 12 19 19"/></symbol>
+ <symbol id="quiet" viewBox="0 0 24 24"><path d="M3 9H6L11 5Q12 4 12 6V18Q12 20 11 19L6 15H3Z" fill="currentColor"/><path d="M16 10L21 15M16 15L21 10"/></symbol>
+</defs></svg>
+<header>
+ <h1><svg viewBox="0 0 200 176" aria-hidden="true"><use href="#tomato"/></svg>小番茄钟</h1>
+ <div class="score"><svg viewBox="0 0 40 40"><use href="#star"/></svg><span>今日专注</span><b id="count">0</b>次</div>
+ <button id="settings" aria-label="设置" title="设置"><svg class="line" viewBox="0 0 24 24"><path d="M10 2H14L15 4.5 17 5.6 19.5 5.3 21.8 9 20 11V13L21.8 15 19.5 18.7 17 18.4 15 19.5 14 22H10L9 19.5 7 18.4 4.5 18.7 2.2 15 4 13V11L2.2 9 4.5 5.3 7 5.6 9 4.5Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
+ <button id="fullscreen" aria-label="全屏" title="全屏"><svg class="line" viewBox="0 0 24 24"><use href="#expand"/></svg></button>
+</header>
+<main>
+<section class="clock" aria-label="番茄钟">
+ <div class="buddy" aria-hidden="true"><svg viewBox="0 0 200 176"><use href="#tomato"/></svg></div>
+ <svg class="glint g1" viewBox="0 0 42 50"><use href="#sparkle"/></svg>
+ <svg class="glint g2" viewBox="0 0 42 50"><use href="#sparkle"/></svg>
+ <svg class="glint g3" viewBox="0 0 42 50"><use href="#sparkle"/></svg>
+ <div class="dial">
+ <svg class="meter" viewBox="0 0 500 500" aria-hidden="true">
+ <circle cx="250" cy="250" r="226" stroke="var(--wash)" stroke-width="16" fill="none"/>
+ <path id="progress" stroke="var(--accent)" stroke-width="16" fill="none" stroke-linecap="butt"/>
+ <g id="ticks"></g>
+ </svg>
+ <span class="tracking percent" role="progressbar" aria-label="本轮已完成" aria-valuemin="0" aria-valuemax="100"></span>
+ <div class="modes"><button data-mode="focus" aria-pressed="true">专注</button><button data-mode="rest" aria-pressed="false">休息</button></div>
+ <div class="readout">
+ <button class="adjust" id="less" aria-label="减少一分钟"><svg viewBox="0 0 24 24" class="line"><path d="M5 12H19"/></svg></button>
+ <div id="time" role="timer" aria-label="15 分钟"><svg id="digits" viewBox="0 0 284 90" aria-hidden="true"></svg></div>
+ <button class="adjust" id="more" aria-label="增加一分钟"><svg viewBox="0 0 24 24" class="line"><path d="M5 12H19M12 5V19"/></svg></button>
+ </div>
+ <div class="action"><button id="go" class="primary"><svg viewBox="0 0 24 24"><use href="#play"/></svg><span>开始专注</span></button>
+ <button id="reset" aria-label="重新计时" title="重新计时" hidden><svg class="line" viewBox="0 0 24 24"><path d="M4 4V10H10M4 10A8.4 8.4 0 1 1 5 17"/></svg></button></div>
+ </div>
+ <svg class="paws" viewBox="0 0 500 60" aria-hidden="true">
+ <g id="paw"><path d="M166 53C153 50 155 27 170 18C188 6 207 16 207 30C206 47 183 57 166 53" fill="#ab5f3a" opacity=".19"/><path d="M166 47C153 44 155 21 170 12C188 0 207 10 207 24C206 41 183 51 166 47Z" fill="url(#skin)" stroke="#df4430" stroke-width="2.5"/><path d="M166 27Q169 20 176 17" stroke="#ffb798" stroke-width="5" fill="none" stroke-linecap="round"/></g><use href="#paw" transform="translate(500) scale(-1 1)"/></svg>
+ <svg class="meter" viewBox="0 0 500 500" aria-hidden="true">
+ <g id="pointer"><circle r="20" fill="#fffdf6" stroke="var(--accent)" stroke-width="4"/><use href="#star" x="-14" y="-14" width="28" height="28"/></g></svg>
+</section>
+<section class="dock" aria-label="背景声音">
+<div id="song" role="status" hidden></div>
+<div class="sounds">
+<button data-sound="none" aria-pressed="true">
+<svg viewBox="0 0 48 48" class="line"><path d="M6 18H12L22 10Q25 8 25 12V36Q25 40 22 38L12 30H6Q3 30 3 27V21Q3 18 6 18Z" fill="#8ba4ae" stroke="#708b98" stroke-width="2.5"/><path stroke="#708b98" stroke-width="4" d="M33 19L43 29M43 19L33 29"/></svg>安静</button>
+<button data-sound="piano" aria-pressed="false">
+<svg viewBox="0 0 48 48"><g stroke-linejoin="round" stroke="#9368d6" stroke-width="2.5" fill="#ba94fb"><path d="M15 35V12L40 5V29H37V15L18 20V35Z"/><ellipse cx="11" cy="36" rx="8" ry="6" transform="rotate(-25 11 36)"/><ellipse cx="33" cy="30" rx="8" ry="6" transform="rotate(-25 33 30)"/></g><path d="M19 14L36 9" stroke="#e4cbff" stroke-width="2" stroke-linecap="round"/></svg>轻音乐</button>
+<button data-sound="box" aria-pressed="false">
+<svg viewBox="0 0 48 48"><path fill="#ffb759" stroke="#eb9132" stroke-width="2.5" d="M7 24Q24 18 40 24V39Q24 47 7 39Z"/><path d="M9 29Q24 34 38 29V35Q22 40 9 35" fill="#fff2ac"/><ellipse cx="23.5" cy="24" rx="17" ry="4" fill="#ffdf8a" stroke="#eb9132" stroke-width="2"/><path d="M24 24V14M40 32H45V26" stroke="#a77045" stroke-width="3" stroke-linecap="round" fill="none"/><use href="#star" x="12" width="23" height="23"/></svg>八音盒</button>
+<button data-sound="rain" aria-pressed="false">
+<svg viewBox="0 0 48 48"><path d="M11 29C0 29 0 14 11 14C15 1 33 1 36 15C47 12 49 29 37 29Z" fill="#b0e3ff" stroke="#66acdf" stroke-width="2.5"/><path d="M14 35L11 40M25 35L21 43M35 35L32 40" stroke="#5baaea" stroke-linecap="round" stroke-width="4"/><path d="M16 16Q17 12 22 11" stroke="white" fill="none" stroke-width="3" stroke-linecap="round"/></svg>小雨</button>
+<button data-sound="forest" aria-pressed="false">
+<svg viewBox="0 0 48 48"><path d="M14 34V42M31 32V43" stroke="#a87043" stroke-width="5" stroke-linecap="round"/><path d="M14 11L3 26H8L2 35H25L20 26H24Z" fill="#b6df67" stroke="#78b04f" stroke-width="2.4" stroke-linejoin="round"/><path d="M30 4L20 19H24L17 29H21L15 37H45L39 29H43L36 19H40Z" stroke-linejoin="round" fill="#68c980" stroke="#399e62" stroke-width="2.4"/><path d="M30 12L27 17" stroke="#c4f492" stroke-width="3" stroke-linecap="round"/></svg>森林</button>
+<button data-sound="wave" aria-pressed="false">
+<svg viewBox="0 0 48 48"><path d="M3 36C18 32 14 8 32 8Q42 8 45 19C31 13 28 32 44 35Q40 43 33 39Q26 36 22 39Q15 43 3 36Z" stroke="#339fcb" stroke-width="2.5" fill="#67d6eb" stroke-linejoin="round"/><path d="M19 26Q24 11 34 13M9 35Q14 37 21 34T34 35" stroke="#e8ffff" stroke-linecap="round" fill="none" stroke-width="3"/></svg>海浪</button>
+</div>
+<div class="volume"><button id="mute" aria-label="静音"><svg class="line" viewBox="0 0 24 24"><use href="#loud"/></svg></button><input id="volume" aria-label="音量" type="range" min="0" max="100" value="40"></div>
+</section>
+</main>
+<dialog id="options"><form method="dialog">
+<button class="close" type="button" aria-label="关闭">×</button>
+<h2>番茄钟设置</h2>
+<label>专注时长<span><input id="workMins" type="number" inputmode="numeric" min="1" max="60" required> 分钟</span></label>
+<label>休息时长<span><input id="breakMins" type="number" inputmode="numeric" min="1" max="60" required> 分钟</span></label>
+<label>专注结束提示音<input type="checkbox" id="bell"></label>
+<p id="note"></p>
+<button value="save" class="primary">保存</button>
+</form></dialog>
+<dialog id="ask"><h2>结束这一轮吗？</h2><p>本轮进度会清零。</p><form method="dialog"><button value="cancel">取消</button><button class="primary" value="yes">确定</button></form></dialog>
+<dialog id="done"><svg viewBox="0 0 40 40"><use href="#star"/></svg><h2></h2><p></p><form method="dialog"><button value="skip">稍后再说</button><button class="primary" value="next"></button></form></dialog>
+<script>const tracks={"piano":"./piano.m4a","box":"./moonlight.m4a","rain":"./rain.m4a","forest":"./forest.m4a","wave":"./wave.m4a"};
+// Each recording includes one second of cyclic padding on either side.
+const soundscape=(()=>{
+  const duration={rain:96,forest:96,wave:90,box:96,piano:84}
+  // Per-track trims from integrated loudness measurements.
+  const trim={rain:.87,forest:1.31,wave:.86,box:.58,piano:.67}
+  let ctx,master,level=.4,scene,request=0,wanted='none',cached,bookmark
+  function init(){
+    if(!ctx){
+      const Audio=window.AudioContext||window.webkitAudioContext
+      if(!Audio)return false
+      ctx=new Audio()
+    }
+    if(!master){
+      master=ctx.createGain()
+      master.gain.value=level
+      master.connect(ctx.destination)
+    }
+    if(ctx.state!=='running')ctx.resume().catch(()=>{})
+    return true
+  }
+  function fadeOut(keep){
+    if(!scene)return
+    const {node,bus,kind,started}=scene
+    if(keep)bookmark={kind,offset:(ctx.currentTime-started)%duration[kind]}
+    const now=ctx.currentTime
+    bus.gain.cancelScheduledValues(now)
+    bus.gain.setTargetAtTime(0,now,.055)
+    node.stop(now+.45)
+    node.onended=()=>{node.disconnect();bus.disconnect()}
+    scene=null
+  }
+  async function play(kind,keep=false){
+    if(!keep&&kind==='none')bookmark=null
+    if(kind===wanted)return
+    wanted=kind
+    const token=++request
+    if(kind==='none'){fadeOut(keep);return}
+    try{
+      if(!init())throw Error('Audio unavailable')
+      if(kind!==cached?.kind){
+        let data
+        if(tracks[kind].startsWith('./')){
+          const response=await fetch(tracks[kind])
+          if(!response.ok)throw Error('Audio unavailable')
+          data=await response.arrayBuffer()
+        }else{
+          const binary=atob(tracks[kind])
+          const bytes=new Uint8Array(binary.length)
+          for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i)
+          data=bytes.buffer
+        }
+        if(token!==request)return
+        const buffer=await ctx.decodeAudioData(data)
+        if(token!==request)return
+        cached={kind,buffer}
+      }
+      const offset=bookmark?.kind===kind?bookmark.offset:0
+      bookmark=null
+      const node=ctx.createBufferSource(),bus=ctx.createGain()
+      node.buffer=cached.buffer
+      node.loop=true
+      node.loopStart=1
+      node.loopEnd=duration[kind]+1
+      node.connect(bus).connect(master)
+      bus.gain.value=0
+      const now=ctx.currentTime
+      bus.gain.setTargetAtTime(trim[kind],now,.072)
+      fadeOut(false)
+      node.start(now,1+offset)
+      scene={node,bus,kind,started:now-offset}
+    }catch(error){
+      if(token!==request)return
+      wanted='none';fadeOut(false)
+      console.error(error)
+      window.dispatchEvent(new Event('sounderror'))
+    }
+  }
+  function volume(v){
+    level=v
+    if(!master)return
+    master.gain.cancelScheduledValues(ctx.currentTime)
+    if(v===0)master.gain.setValueAtTime(0,ctx.currentTime)
+    else master.gain.setTargetAtTime(v,ctx.currentTime,.035)
+  }
+  function ding(){
+    if(!init())return
+    const start=ctx.currentTime
+    ;[523.25,659.25,783.99,1046.5].forEach((hz,i)=>{
+      const osc=ctx.createOscillator(),bus=ctx.createGain(),at=start+i*.24
+      osc.frequency.value=hz
+      bus.gain.setValueAtTime(0,at)
+      bus.gain.linearRampToValueAtTime(.18,at+.024)
+      bus.gain.exponentialRampToValueAtTime(.00001,at+1.85)
+      osc.connect(bus).connect(master)
+      osc.start(at);osc.stop(at+1.86)
+    })
+  }
+  function silence(){
+    play('none')
+    if(!ctx||!master)return
+    // Disconnect even a fading track or a chime scheduled during the reward.
+    master.disconnect()
+    master=null
+  }
+  return {init,play,volume,ding,silence}
+})()
+
+// All artwork is local. A single animation clock drives only the selected scene.
+const scenery=(()=>{
+  const sky=document.querySelector('.sky')
+  const canvas=sky.querySelector('canvas')
+  const ctx=canvas.getContext('2d')
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const {PI,sin,cos,min,max}=Math
+  const tau=PI*2
+  let w,h,u,portrait,scene,elapsed=0,last=0,frame=0,frozen=false
+  let seed=782
+  const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+  const field=Array.from({length:340},()=>[rand(),rand(),rand(),rand(),rand()])
+  const skies={
+    none:['#c4e9ff','#e2f6ff','#fff6df'],
+    piano:['#d8d2ff','#efe4ff','#ffe2e5'],
+    box:['#999fea','#c6c6ff','#ffdfdc'],
+    rain:['#94b9d8','#c5e2f4','#a6cde7'],
+    forest:['#bfe9cf','#eaf9da','#c1e6c5'],
+    wave:['#8edcfa','#e2fcff','#c0eeff']
+  }
+  const puff=new Path2D('M2 45 Q2 33 22 33 C19 21 36 10 51 17 C62 -12 108 -7 111 23 C128 15 145 25 145 37 Q171 38 170 47 Q170 51 156 51 H16 Q2 51 2 45')
+  const leaf=new Path2D('M-13 0 Q-1 -15 14 -2 Q4 12 -13 0')
+  const sparkle=new Path2D('M0 -1 Q.14 -.14 .82 0 Q.14 .14 0 1 Q-.14 .14 -.82 0 Q-.14 -.14 0 -1')
+  function shape(path,x,y,scale,angle,color){
+    ctx.save()
+    ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale,scale)
+    ctx.fillStyle=color;ctx.fill(path)
+    ctx.restore()
+  }
+  function oval(x,y,rx,ry,color){
+    ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,tau)
+    ctx.fillStyle=color;ctx.fill()
+  }
+  function clouds(t,alpha=1){
+    ctx.globalAlpha=alpha
+    for(const [x,y,size] of [[-.04,.38,1.4],[.22,.19,.7],[.82,.26,1.2],[.69,.43,.64]]){
+      const left=x*w+sin(.11*t+x*7)*18*u
+      shape(puff,left,y*h,size*u,0,'#ffffffad')
+    }
+    ctx.globalAlpha=1
+  }
+  function quiet(t){
+    clouds(t,.8)
+    for(const [x,y,s] of [[-.065,.79,2.2],[.12,.9,1.5],[.76,.81,2.7],[.64,.92,1.75]]){
+      shape(puff,x*w+u*12*cos(.15*t+y*20),h*y,s*u,0,'#ffffff8c')
+    }
+  }
+  function rain(t){
+    // The same drop defines its landing point and the ripple that follows.
+    const count=min(field.length,max(75,Math.floor(w*h/5900)))
+    ctx.lineCap='round'
+    for(let i=0;i<count;i++){
+      const [a,b,c,d,e]=field[i]
+      const x=a*(w+65)-45,y=h*(.74+b*.265)
+      const cycle=2.6+d*1.8
+      const phase=(c+t/cycle)%1
+      const depth=.55+e*.6
+      if(phase<.72){
+        const py=-36+(y+36)*phase/.72
+        const px=x+(y-py)*.105
+        const length=depth*(12+12*b)*u
+        ctx.beginPath()
+        ctx.moveTo(px,py);ctx.lineTo(px+length*.105,py-length)
+        ctx.strokeStyle=i%3?'#f5fdffad':'#619ac36b'
+        ctx.lineWidth=max(1.1,depth*2.3*u)
+        ctx.stroke()
+      }else if(e>.28){
+        const age=(phase-.72)/.28
+        const radius=(3+age*(18+24*e))*u
+        ctx.lineWidth=max(1,1.9*u)
+        ctx.globalAlpha=(1-age)*.83
+        ctx.strokeStyle='#f3fcff'
+        ctx.beginPath();ctx.ellipse(x,y,radius,radius*.2,0,0,tau);ctx.stroke()
+        if(age<.25)oval(x,y-36*u*age*(1-age*4),2*u,2*u,'#fff')
+        ctx.globalAlpha=1
+      }
+    }
+  }
+  function sea(t){
+    const sunX=w*(portrait ? .14 : .19),sunY=h*(portrait ? .19 : .32)
+    for(const [r,color] of [[85,'#fffae539'],[67,'#fffce85e'],[51,'#fff7cb']]){
+      oval(sunX,sunY,r*u,r*u,color)
+    }
+    clouds(t,.84)
+    ctx.lineWidth=3*u;ctx.strokeStyle='#5ea6bf';ctx.lineCap='round'
+    for(const [a,b,r] of [[.78,.35,15],[.83,.31,10],[.89,.34,12]]){
+      const x=a*w+12*u*sin(.17*t),y=b*h+4*u*sin(.72*t+a*64),s=r*u
+      ctx.beginPath();ctx.moveTo(x-s,y)
+      ctx.quadraticCurveTo(x-s*.36,y,x,y+s*.43)
+      ctx.quadraticCurveTo(x+s*.36,y,x+s,y);ctx.stroke()
+    }
+    const layers=['#89dfea','#5ed3e3','#43c2db','#31abd3','#3899c9']
+    layers.forEach((color,i)=>{
+      const level=h*(.52+i*.104),amplitude=(5+i*4.2)*u
+      const k=tau/((270+i*58)*u), speed=.54+i*.12
+      const surface=x=>level+amplitude*(sin(k*x-speed*t+i*1.86)+.41*sin(k*x*1.69-speed*t*1.31+i*.41))
+      ctx.beginPath();ctx.moveTo(-4,surface(-4))
+      for(let x=0;x<w+8;x+=5)ctx.lineTo(x,surface(x))
+      ctx.strokeStyle=i===0?'#ffffffb8':'#e6ffffab'
+      ctx.lineWidth=(3+i*1.6)*u;ctx.stroke()
+      ctx.lineTo(w+8,h+8);ctx.lineTo(-4,h+8);ctx.closePath()
+      ctx.fillStyle=color;ctx.fill()
+      for(let j=0;j<w/(69*u);j++){
+        const [a,b,c,d]=field[(i*47+j)%field.length]
+        const x=w*a+u*16*sin(speed*t+c*12)
+        const y=surface(x)+h*(.024+.061*b)
+        ctx.globalAlpha=.2+.55*(.5+.5*cos(t*1.4+tau*d))
+        if(c<.19)shape(sparkle,x,y,(5+5*d)*u,0,'#fff')
+        else oval(x,y,u*(3+15*c),u*(1.2+d),'#ecffff')
+      }
+      ctx.globalAlpha=1
+    })
+  }
+  const tree=new Path2D('M0 -100 Q-2 -100 -4 -96 L-21 -64 Q-23 -59 -17 -59 L-12 -59 L-28 -34 Q-30 -29 -24 -29 L-17 -29 L-34 -5 Q-37 0 -30 0 H30 Q37 0 34 -5 L17 -29 H24 Q30 -29 28 -34 L12 -59 H17 Q23 -59 21 -64 L4 -96 Q2 -100 0 -100')
+  function forest(t){
+    const colors=['#c6e8bd','#a2d9b8','#77c4a6']
+    colors.forEach((color,i)=>{
+      const size=u*(1.13+.5*i)
+      const step=46*size
+      const ridge=x=>h*(.74+i*.126)+u*28*sin(x/(180*u)+i*2)
+      ctx.fillStyle=color
+      ctx.beginPath()
+      ctx.moveTo(0,h)
+      for(let x=0;x<w+6;x+=5)ctx.lineTo(x,ridge(x))
+      ctx.lineTo(w,h);ctx.closePath();ctx.fill()
+      for(let j=0;j<w/step+2;j++){
+        const [a,b]=field[(i*60+j)%field.length]
+        const x=(j-.55+b*.32)*step
+        const y=ridge(x)-size*(5+b*9)
+        const scale=size*(.68+a*.62)
+        shape(tree,x,y,scale,0,color)
+        ctx.fillRect(x-3*scale,y-8*scale,6*scale,28*size)
+      }
+    })
+    for(let i=0;i<(portrait?9:17);i++){
+      const [a,b,c,d]=field[190+i]
+      const p=(b+t*(.037+d*.021))%1
+      const x=w*a+u*44*sin(p*12+c*tau)
+      const y=(h+40)*p-20
+      shape(leaf,x,y,(.42+c*.48)*u,2.4*sin(10*p+d*tau),i%2?'#69b5808f':'#98c557b5')
+    }
+  }
+  const note=new Path2D('M6 -20 V11 C6 21 -14 22 -14 13 C-14 7 -5 3 2 5 V-20 Q2 -22 6 -20 Q8 -16 15 -12 Q23 -7 17 2 Q18 -6 6 -10 Z')
+  function piano(t){
+    const mid=x=>h*.61+sin(x/w*tau*1.35-t*.24)*h*.073
+    ctx.lineWidth=2*u;ctx.strokeStyle='#ffffff8c'
+    for(let n=-2;n<=2;n++){
+      ctx.beginPath()
+      for(let x=0;x<w+5;x+=4)ctx.lineTo(x,mid(x)+n*18*u)
+      ctx.stroke()
+    }
+    for(let i=0;i<10;i++){
+      const [a,b,c]=field[i+40]
+      const x=w*(i+.36)/10+u*7*sin(t*.46+b*tau)
+      const y=i%3===1?h*(.23+a*.15)+10*u*sin(t*.56+c*tau):mid(x)+18*u*(i%5-2)
+      shape(note,x,y,u*(.6+.54*b),.14+.22*sin(t*.53+a*tau),i%2?'#a68addab':'#c08acdb3')
+    }
+  }
+  const moon=new Path2D('M-7 -48 A50 50 0 1 0 48 9 A42 42 0 0 1 -7 -48')
+  function box(t){
+    const x=w*(portrait ? .15 : .2),y=h*(portrait ? .205 : .28)
+    oval(x,y,75*u,75*u,'#fff3bd26')
+    shape(moon,x,y,u,-.12,'#fff4bc')
+    for(let i=0;i<(portrait?50:98);i++){
+      const [a,b,c,d]=field[110+i]
+      const px=w*a,py=h*b*.92
+      if(Math.hypot(px-x,py-y)<65*u)continue
+      ctx.globalAlpha=.62+.32*sin(1.1*t+tau*d)
+      if(c>.7)shape(sparkle,px,py,(6+7*d)*u,0,'#fff7c5')
+      else oval(px,py,u*(1+2*c),u*(1+2*c),'#fffeff')
+    }
+    ctx.globalAlpha=1
+    for(const [x,y,s] of [[-.06,.66,2.5],[.07,.85,2],[.72,.76,2.8],[.83,.59,1.45]]){
+      shape(puff,x*w+sin(.14*t+y*12)*u*24,y*h,u*s,0,'#fffafb70')
+    }
+  }
+  const draw={none:quiet,wave:sea,rain,forest,piano,box}
+  function paint(){
+    ctx.clearRect(0,0,w,h)
+    draw[scene](elapsed)
+  }
+  function resize(){
+    const ratio=min(devicePixelRatio||1,2,Math.sqrt(3600000/(sky.clientWidth*sky.clientHeight)))
+    w=sky.clientWidth;h=sky.clientHeight
+    portrait=w<h
+    u=max(.48,min(w/820,h/790,1.55))
+    canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)
+    ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0)
+    if(scene)paint()
+  }
+  function tick(now){
+    const fps=scene==='none'?12:30
+    if(now-last>=1000/fps-1){
+      if(last)elapsed+=min(.1,(now-last)/1000)
+      last=now
+      paint()
+    }
+    frame=requestAnimationFrame(tick)
+  }
+  function animate(){
+    cancelAnimationFrame(frame)
+    last=0
+    if(!document.hidden&&!reduced.matches&&!frozen)frame=requestAnimationFrame(tick)
+  }
+  function select(kind,paused){
+    if(!Object.hasOwn(draw,kind))kind='none'
+    if(scene===kind&&paused===frozen)return
+    if(scene!==kind){
+      scene=kind
+      sky.dataset.scene=kind
+      const [top,mid,bottom]=skies[kind]
+      sky.style.setProperty('--sky-top',top)
+      sky.style.setProperty('--sky-mid',mid)
+      sky.style.setProperty('--sky-bottom',bottom)
+      document.querySelector('meta[name=theme-color]').content=top
+      elapsed=0
+      paint()
+      if(!reduced.matches)canvas.animate?.([{opacity:.18},{opacity:1}],{duration:480})
+    }
+    frozen=paused
+    animate()
+  }
+  resize()
+  new ResizeObserver(resize).observe(sky)
+  document.addEventListener('visibilitychange',animate)
+  reduced.addEventListener('change',animate)
+  return {select}
+})()
+
+const $=selector=>document.querySelector(selector)
+const all=selector=>[...document.querySelectorAll(selector)]
+const svgNS='http://www.w3.org/2000/svg'
+function svgElement(parent,tag,attrs){
+  const el=document.createElementNS(svgNS,tag)
+  for(const [key,val] of Object.entries(attrs))el.setAttribute(key,val)
+  parent.append(el)
+  return el
+}
+// Rounded, fixed-width numerals keep the display still as each second changes.
+const outlines=[
+  'M32 8C2 8 2 82 32 82S62 8 32 8Z',
+  'M14 25L34 10V81',
+  'M11 26C14 2 53 2 53 26Q53 37 41 48L11 80H54',
+  'M11 20C24 0 52 7 52 26Q52 43 29 43Q54 43 54 62C54 84 23 89 10 71',
+  'M44 81V9L8 58H56',
+  'M52 10H17L13 41C31 31 54 37 54 59C54 82 27 90 11 74',
+  'M42 9Q12 28 10 55C8 90 55 91 55 59C55 33 23 30 11 52',
+  'M10 10H55L22 81',
+  'M32 43C5 42 6 8 32 8S59 42 32 43C1 44 2 82 32 82S63 44 32 43Z',
+  'M21 81Q52 61 54 35C56 0 9 0 9 31C9 57 41 60 53 38'
+]
+const paths=[0,65,155,220].map(x=>svgElement($('#digits'),'path',{transform:'translate('+x+' 0)',stroke:'currentColor',fill:'none','stroke-width':14,'stroke-linecap':'round','stroke-linejoin':'round'}))
+for(const cy of [31,61])svgElement($('#digits'),'circle',{cx:142,cy,r:7.5,fill:'currentColor'})
+
+const key='garden-timer-v1'
+function read(){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
+const state=Object.assign({focus:15,rest:5,mode:'focus',bell:true,volume:40,sound:'none',end:0,paused:0,stars:{}},read())
+const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
+function day(time=Date.now()){return new Date(time).toDateString()}
+const total=()=>state[state.mode]*60000
+const remaining=()=>state.end?Math.max(0,state.end-Date.now()):state.paused||total()
+const isActive=()=>!!(state.end||state.paused)
+const focus=()=>state.mode==='focus'
+let playing=false, lastVolume=state.volume||40, wakeLock
+async function stayAwake(){
+  if(!navigator.wakeLock||document.hidden||!state.end||wakeLock)return
+  try{
+    const lock=await navigator.wakeLock.request('screen')
+    if(!state.end){lock.release();return}
+    wakeLock=lock
+    lock.addEventListener('release',()=>{if(wakeLock===lock)wakeLock=null})
+  }catch{}
+}
+function stopSound(keep=false){
+  soundscape.play('none',keep)
+  playing=false
+  showSound()
+}
+function startSound(){
+  if(!focus()){stopSound();return}
+  soundscape.init()
+  soundscape.play(state.sound)
+  playing=state.sound!=='none'
+  showSound()
+}
+window.addEventListener('sounderror',()=>{
+  playing=false
+  state.sound='none'
+  showSound()
+  $('#song').hidden=false
+  $('#song').textContent='声音播放失败，请换个浏览器试试'
+})
+function showSound(){
+  const silent=!focus()&&!done.open
+  if(silent){
+    soundscape.silence()
+    playing=false
+  }
+  scenery.select(state.sound,Boolean(state.paused&&!playing))
+  const titles={box:'♫ 月光摇篮 · 八音盒',piano:'♫ 花园小调 · 钢琴'}
+  $('#song').hidden=!silent&&(!playing||!titles[state.sound])
+  $('#song').textContent=silent?'休息时自动静音':titles[state.sound]||''
+  for(const btn of all('[data-sound]')){
+    btn.disabled=silent
+    const selected=btn.dataset.sound===(silent?'none':state.sound)
+    btn.setAttribute('aria-pressed',selected)
+    if(btn.dataset.sound!=='none')btn.title=silent?'休息时自动静音':selected&&playing?'停止播放':'播放'+btn.textContent.trim()
+  }
+  $('#mute').disabled=$('#volume').disabled=silent
+  const volume=silent?0:state.volume
+  $('#volume').value=volume
+  $('#volume').style.setProperty('--vol',volume+'%')
+  $('#mute use').setAttribute('href',volume?'#loud':'#quiet')
+  $('#mute').setAttribute('aria-label',silent?'休息时自动静音':volume?'静音':'取消静音')
+}
+function setVolume(v){
+  state.volume=v
+  if(v)lastVolume=v
+  soundscape.volume(v/100)
+  showSound();save()
+}
+$('#volume').oninput=e=>setVolume(Number(e.target.value))
+$('#mute').onclick=()=>setVolume(state.volume?0:lastVolume)
+for(const btn of all('[data-sound]'))btn.onclick=()=>{
+  const sound=btn.dataset.sound
+  state.sound=sound===state.sound&&playing?'none':sound
+  if(state.sound==='none')stopSound()
+  else{
+    if(!state.volume)setVolume(lastVolume)
+    startSound()
+  }
+  save()
+}
+// Every mark is a minute boundary. The mark at twelve o'clock is the last one.
+const ticks=$('#ticks')
+function progress(remainingSeconds,minutes){
+  const duration=minutes*60
+  const elapsed=Math.max(0,Math.min(duration,duration-remainingSeconds))
+  const fraction=elapsed/duration
+  const angle=fraction*2*Math.PI
+  const x=250+226*Math.sin(angle),y=250-226*Math.cos(angle)
+  // Draw the exact clockwise arc, with no cap extension or normalized dash units.
+  const arc=elapsed===0?'':elapsed===duration?
+    'M250 24 A226 226 0 1 1 250 476 A226 226 0 1 1 250 24':
+    'M250 24 A226 226 0 '+(fraction>.5?1:0)+' 1 '+x+' '+y
+  $('#progress').setAttribute('d',arc)
+  $('#pointer').setAttribute('transform','translate('+x+' '+y+')')
+  if(ticks.childElementCount!==minutes){
+    ticks.replaceChildren()
+    for(let minute=1;minute<=minutes;minute++){
+      const major=minutes<=20||minute%5===0
+      svgElement(ticks,'path',{d:'M250 45v'+(major?12:7),stroke:'#d7bb92',
+        'stroke-width':major?5:3,'stroke-linecap':'round',
+        transform:'rotate('+minute*360/minutes+' 250 250)'})
+    }
+    delete ticks.dataset.completed
+  }
+  const completed=Math.floor(elapsed/60)
+  if(ticks.dataset.completed!==String(completed)){
+    ticks.dataset.completed=completed
+    Array.from(ticks.children).forEach((t,i)=>t.classList.toggle('passed',i<completed))
+  }
+  const percent=elapsed===duration?100:Math.min(99.9,Math.round(1000*fraction)/10)
+  const label=$('.percent')
+  label.setAttribute('aria-valuenow',percent)
+  label.setAttribute('aria-valuetext','已完成 '+percent+'%，已满 '+completed+' 分钟，共 '+minutes+' 分钟')
+  label.textContent='已完成 '+percent+'%'
+}
+// Save the next mode immediately, but show 100% while the reward is on screen.
+const visibleMode=()=>done.open?done.dataset.mode:state.mode
+function updateTime(){
+  const seconds=done.open?0:Math.ceil(remaining()/1000),mins=Math.floor(seconds/60)
+  const str=String(mins).padStart(2,'0')+String(seconds%60).padStart(2,'0')
+  if($('#time').dataset.value!==str){
+    $('#time').dataset.value=str
+    $('#time').setAttribute('aria-label',mins+' 分 '+seconds%60+' 秒')
+    paths.forEach((path,i)=>path.setAttribute('d',outlines[str[i]]))
+    document.title=isActive()?str.slice(0,2)+':'+str.slice(2)+' · '+(state.paused?'已暂停':focus()?'专注中':'休息中'):'小番茄钟'
+    progress(seconds,state[visibleMode()])
+  }
+}
+function render(){
+  document.body.classList.toggle('active',isActive()||done.open)
+  document.body.classList.toggle('rest',visibleMode()==='rest')
+  for(const btn of all('[data-mode]'))btn.setAttribute('aria-pressed',btn.dataset.mode===visibleMode())
+  $('#go use').setAttribute('href',state.end?'#pause':'#play')
+  $('#go span').textContent=state.end?'暂停':state.paused?'继续':focus()?'开始专注':'开始休息'
+  $('#reset').hidden=!isActive()
+  $('#less').disabled=state[state.mode]<=1
+  $('#more').disabled=state[state.mode]>=60
+  $('#count').textContent=state.stars[day()]||0
+  $('#time').dataset.value=''
+  updateTime();showSound();save()
+  if(!state.end&&wakeLock){wakeLock.release();wakeLock=null}
+}
+function start(){
+  state.end=Date.now()+remaining()
+  state.paused=0
+  render();startSound();stayAwake()
+}
+function pause(){
+  state.paused=remaining()
+  state.end=0
+  stopSound(true);render()
+}
+function reset(mode){
+  state.paused=state.end=0
+  state.mode=mode
+  stopSound();render()
+}
+const done=$('#done')
+function finish(){
+  const worked=focus(), date=day(state.end), late=Date.now()-state.end
+  if(worked)state.stars[date]=(state.stars[date]||0)+1
+  for(const el of all('dialog[open]'))el.close('cancel')
+  done.dataset.mode=state.mode
+  if(worked&&state.bell&&late<60000)soundscape.ding()
+  $('#done h2').textContent=worked?'太棒啦，收获一颗星！':'休息好啦！'
+  $('#done p').textContent=worked?'看看远处，伸个懒腰吧。':'准备好再开始下一轮吧。'
+  $('#done .primary').textContent=worked?'休息 '+state.rest+' 分钟':'开始专注'
+  done.returnValue='skip'
+  done.showModal()
+  reset(worked?'rest':'focus')
+}
+function check(){
+  if(state.end&&remaining()===0){finish();return true}
+  return false
+}
+done.onclose=()=>{if(done.returnValue==='next')start();else render()}
+$('#go').onclick=()=>{if(!check())state.end?pause():start()}
+function changeMode(mode){
+  if(check())return
+  if(!isActive()){state.mode=mode;render();return}
+  const ask=$('#ask')
+  const previousEnd=state.end,previousPause=state.paused
+  ask.onclose=()=>{
+    if(ask.returnValue==='yes'&&previousEnd===state.end&&previousPause===state.paused&&!check())reset(mode)
+  }
+  ask.returnValue='cancel'
+  ask.showModal()
+}
+$('#reset').onclick=()=>changeMode(state.mode)
+for(const btn of all('[data-mode]'))btn.onclick=()=>{
+  if(state.mode!==btn.dataset.mode)changeMode(btn.dataset.mode)
+}
+for(const btn of all('.adjust'))btn.onclick=()=>{
+  if(isActive())return
+  state[state.mode]+=btn.id==='more'?1:-1
+  render()
+}
+const options=$('#options')
+$('.close').onclick=()=>options.close('cancel')
+$('#settings').onclick=()=>{
+  $('#workMins').value=state.focus
+  $('#breakMins').value=state.rest
+  $('#workMins').disabled=isActive()&&focus()
+  $('#breakMins').disabled=isActive()&&!focus()
+  $('#bell').checked=state.bell
+  $('#note').textContent=isActive()?'本轮结束后可以修改当前时长。':'每轮可设 1 到 60 分钟。'
+  options.showModal()
+}
+$('#options form').onsubmit=e=>{
+  if(e.submitter?.value==='cancel')return
+  state.focus=Number($('#workMins').value)
+  state.rest=Number($('#breakMins').value)
+  state.bell=$('#bell').checked
+  render()
+}
+const full=$('#fullscreen')
+full.hidden=!document.fullscreenEnabled
+full.onclick=async()=>{
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+  catch{full.hidden=true}
+}
+document.onfullscreenchange=()=>{
+  const isFull=!!document.fullscreenElement
+  full.title=isFull?'退出全屏':'全屏'
+  full.setAttribute('aria-label',full.title)
+  $('#fullscreen use').setAttribute('href',isFull?'#contract':'#expand')
+}
+setInterval(()=>{
+  if(state.end&&!check())updateTime()
+  if($('#count').textContent!==String(state.stars[day()]||0))render()
+},100)
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&!done.open&&!check()){stayAwake();updateTime()}
+})
+window.addEventListener('storage',event=>{
+  if(event.key===key){
+    Object.assign(state,read())
+    soundscape.volume(state.volume/100)
+    if(playing&&(!state.end||state.sound==='none'))stopSound()
+    if(focus()&&state.end&&playing)soundscape.play(state.sound)
+    render()
+  }
+})
+soundscape.volume(state.volume/100)
+if(!check())render()
+if(state.end)document.addEventListener('pointerdown',()=>{if(state.end)startSound()},{once:true})
+</script>
+</body></html>
