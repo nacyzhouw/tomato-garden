@@ -139,6 +139,11 @@ body:not(.active) .tracking{display:none}
 .rest .sounds [aria-pressed=true]:disabled{opacity:1;color:#378153;background:#e6f5e8;box-shadow:inset 0 0 0 .13em #77be88}
 .rest .volume{opacity:.56}
 .rest #volume{cursor:default}
+
+#song:disabled{opacity:1}
+#song:enabled{color:#9b452c;background:#fff6ec;box-shadow:0 0 0 2px #ffc9ae}
+#song:enabled::after{content:"";position:absolute;inset:-.45em}
+#song:enabled:hover,#song:enabled:active{transform:translateX(-50%)}
 </style>
 <!--
 # 小番茄钟声音来源
@@ -148,7 +153,7 @@ body:not(.active) .tracking{display:none}
 - 乐器采用 FluidR3 GM 采样的 Music Box 和 Acoustic Grand Piano。采样来源 https://github.com/gleitz/midi-js-soundfonts
 - 环境音取自 https://github.com/remvze/moodist/tree/main/public/sounds 。该项目说明第三方音频分别涉及 Pixabay Content License 和 CC0，未逐条标注适用许可。说明见 https://github.com/remvze/moodist#license
 - 小雨用 rain/light-rain.mp3 和 rain/rain-on-leaves.mp3。森林用 animals/birds.mp3 和 nature/wind-in-trees.mp3。海浪用 nature/waves.mp3。处理包括混合、均衡、循环交叉淡化及响度调整。
-- 每轨为立体声 AAC，采样率 44.1 kHz。用于无缝循环的首尾各 1 秒缓冲不计入曲长。
+- 每轨为立体声 MP3 和 AAC，采样率 44.1 kHz。AAC 用于无缝循环的首尾各 1 秒缓冲不计入曲长。
 
 Fluid (R3) SoundFont
 Copyright (c) 2000-2002, 2008 Frank Wen
@@ -235,7 +240,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
  <g id="pointer"><circle r="20" fill="#fffdf6" stroke="var(--accent)" stroke-width="4"/><use href="#star" x="-14" y="-14" width="28" height="28"/></g></svg>
 </section>
 <section class="dock" aria-label="背景声音">
-<div id="song" role="status" hidden></div>
+<button id="song" type="button" aria-live="polite" hidden></button>
 <div class="sounds">
 <button data-sound="none" aria-pressed="true">
 <svg viewBox="0 0 48 48" class="line"><path d="M6 18H12L22 10Q25 8 25 12V36Q25 40 22 38L12 30H6Q3 30 3 27V21Q3 18 6 18Z" fill="#8ba4ae" stroke="#708b98" stroke-width="2.5"/><path stroke="#708b98" stroke-width="4" d="M33 19L43 29M43 19L33 29"/></svg>安静</button>
@@ -265,17 +270,119 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <dialog id="ask"><h2>结束这一轮吗？</h2><p>本轮进度会清零。</p><form method="dialog"><button value="cancel">取消</button><button class="primary" value="yes">确定</button></form></dialog>
 <dialog id="done"><svg viewBox="0 0 40 40"><use href="#star"/></svg><h2></h2><p></p><form method="dialog"><button value="skip">稍后再说</button><button class="primary" value="next"></button></form></dialog>
 <script>const tracks={"piano":"./piano.m4a","box":"./moonlight.m4a","rain":"./rain.m4a","forest":"./forest.m4a","wave":"./wave.m4a"};
+// One native player keeps playback attached to the original tap in mobile WebViews.
+function mobilePlayer(trims){
+  const player=document.createElement('audio')
+  player.setAttribute('playsinline','')
+  player.setAttribute('webkit-playsinline','')
+  player.setAttribute('preload','none')
+  player.loop=true
+  player.hidden=true
+  document.body.append(player)
+  let kind='none',file='',status='idle',generation=0,gain=.65
+  let watchdog,previous=0,stalledAt=0,alternate=false
+  function report(next){
+    if(next===status)return
+    status=next
+    window.dispatchEvent(new CustomEvent('soundstate',{detail:next}))
+  }
+  function volume(value){
+    gain=value
+    player.muted=value===0
+    player.volume=Math.min(1,value*(trims[kind]||1)*1.35)
+  }
+  function stop(keep=false){
+    generation++
+    clearInterval(watchdog)
+    kind='none'
+    player.pause()
+    if(!keep){
+      file=''
+      player.removeAttribute('src')
+      player.load()
+    }
+    report('idle')
+  }
+  function retry(){
+    if(kind==='none')return
+    clearInterval(watchdog)
+    generation++
+    player.pause()
+    report('retry')
+  }
+  function begin(source){
+    const id=++generation
+    clearInterval(watchdog)
+    report('loading')
+    const fail=err=>{
+      if(generation!==id)return
+      if(err?.name==='NotAllowedError'){retry();return}
+      const backup=tracks[kind]
+      if(!alternate&&backup?.startsWith('./')){
+        alternate=true
+        begin(backup)
+      }else retry()
+    }
+    if(source!==file||player.error){
+      player.src=source
+      file=source
+      player.load()
+    }
+    volume(gain)
+    previous=player.currentTime
+    stalledAt=performance.now()
+    player.onerror=()=>{if(player.error)fail(player.error)}
+    watchdog=setInterval(()=>{
+      if(generation!==id)return
+      // A resolved play() alone doesn't guarantee that the media clock has moved.
+      if(!player.paused&&player.currentTime!==previous&&player.readyState>=2){
+        previous=player.currentTime
+        stalledAt=performance.now()
+        report('playing')
+      }else if(!document.hidden){
+        const delay=performance.now()-stalledAt
+        if(delay>12000)fail()
+        else if(delay>5000)report('slow')
+        else if(delay>1400)report('loading')
+      }else stalledAt=performance.now()
+    },240)
+    try{
+      // Do not fetch, await decoding, or wait for a timer before this call.
+      player.play()?.catch(fail)
+    }catch(err){fail(err)}
+  }
+  function play(next,keep=false){
+    if(next==='none'){stop(keep);return}
+    if(next===kind&&status==='playing'&&!player.paused)return
+    const track=tracks[next]
+    const online=track.startsWith('./')
+    const resume=file&&(next===kind||kind==='none')&&!player.error&&status!=='slow'
+    const src=online?track.replace(/\.m4a$/,'.mp3'):'data:audio/mp4;base64,'+track
+    const same=resume&&(file===src||file===track)
+    kind=next
+    alternate=same?file===track:false
+    begin(same?file:src)
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&kind!=='none'&&player.paused&&status==='playing')retry()
+  })
+  return {play,volume,stop}
+}
+
 // Each recording includes one second of cyclic padding on either side.
 const soundscape=(()=>{
   const duration={rain:96,forest:96,wave:90,box:96,piano:84}
   // Per-track trims from integrated loudness measurements.
   const trim={rain:.87,forest:1.31,wave:.86,box:.58,piano:.67}
+  const native=/Android|iPhone|iPad|iPod|MicroMessenger|Mobile/i.test(navigator.userAgent)||
+    navigator.maxTouchPoints>1||!(window.AudioContext||window.webkitAudioContext)
+  const mobile=native?mobilePlayer(trim):null
   let ctx,master,level=.4,scene,request=0,wanted='none',cached,bookmark
   function init(){
     if(!ctx){
       const Audio=window.AudioContext||window.webkitAudioContext
       if(!Audio)return false
-      ctx=new Audio()
+      try{ctx=new Audio()}catch{return false}
     }
     if(!master){
       master=ctx.createGain()
@@ -297,6 +404,7 @@ const soundscape=(()=>{
     scene=null
   }
   async function play(kind,keep=false){
+    if(mobile)return mobile.play(kind,keep)
     if(!keep&&kind==='none')bookmark=null
     if(kind===wanted)return
     wanted=kind
@@ -344,6 +452,7 @@ const soundscape=(()=>{
   }
   function volume(v){
     level=v
+    mobile?.volume(v)
     if(!master)return
     master.gain.cancelScheduledValues(ctx.currentTime)
     if(v===0)master.gain.setValueAtTime(0,ctx.currentTime)
@@ -369,7 +478,7 @@ const soundscape=(()=>{
     master.disconnect()
     master=null
   }
-  return {init,play,volume,ding,silence}
+  return {init,play,volume,ding,silence,native}
 })()
 
 // All artwork is local. A single animation clock drives only the selected scene.
@@ -628,14 +737,14 @@ for(const cy of [31,61])svgElement($('#digits'),'circle',{cx:142,cy,r:7.5,fill:'
 
 const key='garden-timer-v1'
 function read(){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
-const state=Object.assign({focus:15,rest:5,mode:'focus',bell:true,volume:40,sound:'none',end:0,paused:0,stars:{}},read())
+const state=Object.assign({focus:15,rest:5,mode:'focus',bell:true,volume:soundscape.native?65:40,sound:'none',end:0,paused:0,stars:{}},read())
 const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 function day(time=Date.now()){return new Date(time).toDateString()}
 const total=()=>state[state.mode]*60000
 const remaining=()=>state.end?Math.max(0,state.end-Date.now()):state.paused||total()
 const isActive=()=>!!(state.end||state.paused)
 const focus=()=>state.mode==='focus'
-let playing=false, lastVolume=state.volume||40, wakeLock
+let playing=false,playStatus='idle',lastVolume=state.volume||40, wakeLock
 async function stayAwake(){
   if(!navigator.wakeLock||document.hidden||!state.end||wakeLock)return
   try{
@@ -646,16 +755,27 @@ async function stayAwake(){
   }catch{}
 }
 function stopSound(keep=false){
+  playStatus='idle'
   soundscape.play('none',keep)
   playing=false
   showSound()
 }
 function startSound(){
   if(!focus()){stopSound();return}
-  soundscape.init()
+  if(!soundscape.native)soundscape.init()
+  playing=!soundscape.native&&state.sound!=='none'
   soundscape.play(state.sound)
-  playing=state.sound!=='none'
+  if(soundscape.native&&state.end&&state.bell)soundscape.init()
+  if(playStatus==='playing')playing=true
   showSound()
+}
+window.addEventListener('soundstate',event=>{
+  playStatus=event.detail
+  playing=playStatus==='playing'
+  showSound()
+})
+$('#song').onclick=()=>{
+  if(focus()&&['slow','retry'].includes(playStatus))startSound()
 }
 window.addEventListener('sounderror',()=>{
   playing=false
@@ -672,8 +792,13 @@ function showSound(){
   }
   scenery.select(state.sound,Boolean(state.paused&&!playing))
   const titles={box:'♫ 月光摇篮 · 八音盒',piano:'♫ 花园小调 · 钢琴'}
-  $('#song').hidden=!silent&&(!playing||!titles[state.sound])
-  $('#song').textContent=silent?'休息时自动静音':titles[state.sound]||''
+  const notice={loading:'正在加载声音…',slow:'加载较慢，点此重试',retry:'声音未播放，点此重试'}
+  const canRetry=!silent&&['slow','retry'].includes(playStatus)
+  const song=$('#song')
+  song.textContent=silent?'休息时自动静音':notice[playStatus]||(playing?titles[state.sound]||'':'')
+  song.hidden=!song.textContent
+  song.disabled=!canRetry
+
   for(const btn of all('[data-sound]')){
     btn.disabled=silent
     const selected=btn.dataset.sound===(silent?'none':state.sound)
@@ -863,13 +988,18 @@ window.addEventListener('storage',event=>{
   if(event.key===key){
     Object.assign(state,read())
     soundscape.volume(state.volume/100)
-    if(playing&&(!state.end||state.sound==='none'))stopSound()
+    if((playing||playStatus!=='idle')&&(!state.end||state.sound==='none'))stopSound()
     if(focus()&&state.end&&playing)soundscape.play(state.sound)
     render()
   }
 })
 soundscape.volume(state.volume/100)
 if(!check())render()
-if(state.end)document.addEventListener('pointerdown',()=>{if(state.end)startSound()},{once:true})
+if(state.end&&focus()&&state.sound!=='none'){
+  if(soundscape.native){
+    playStatus='retry'
+    showSound()
+  }else document.addEventListener('pointerdown',()=>{if(state.end)startSound()},{once:true})
+}
 </script>
 </body></html>
