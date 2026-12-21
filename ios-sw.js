@@ -1,4 +1,4 @@
-const version='garden-iphone-1'
+const version='garden-iphone-2'
 const base=new URL('./',self.location)
 const abs=file=>new URL(file,base).href
 const shell=['ios.html','garden-icon.png','garden.webmanifest']
@@ -6,7 +6,18 @@ const music=['rain','wave','piano','forest','moonlight','chime'].map(n=>'ios-'+n
 const files=new Set([...shell,...music].map(abs))
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(version)
-  await cache.addAll(shell.map(abs))
+  const old=await caches.keys()
+  await cache.addAll(shell.map(f=>new Request(abs(f),{cache:'reload'})))
+  const page=await cache.match(abs('ios.html'))
+  if(!page||!(await page.text()).includes('id="gardenBtn"'))throw Error('Waiting for complete garden release')
+  for(const name of old){
+    if(name===version||!name.startsWith('garden-iphone-'))continue
+    const prior=await caches.open(name)
+    for(const path of music){
+      const hit=await prior.match(abs(path))
+      if(hit?.ok)await cache.put(abs(path),hit)
+    }
+  }
   await self.skipWaiting()
 })()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
@@ -20,6 +31,15 @@ self.addEventListener('fetch',e=>{
   if(!files.has(u.href))return
   e.respondWith((async()=>{
     const c=await caches.open(version)
+    if(u.pathname.endsWith('/ios.html')){
+      try{
+        const live=await fetch(r,{cache:'no-cache'})
+        if(live.ok&&(await live.clone().text()).includes('id="gardenBtn"')){
+          await c.put(u.href,live.clone())
+          return live
+        }
+      }catch{}
+    }
     const hit=await c.match(u.href)
     if(hit)return hit
     const res=await fetch(r)

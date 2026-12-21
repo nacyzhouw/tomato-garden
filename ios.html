@@ -29,12 +29,9 @@ svg{display:block;overflow:visible;pointer-events:none}
 header{display:flex;align-items:center;gap:14px;position:absolute;z-index:3;top:clamp(18px,3.6vh,48px);left:3.6vw;right:3.6vw}
 h1{display:flex;align-items:center;gap:10px;font-size:clamp(23px,2vw,34px);margin:0 auto 0 0;letter-spacing:1px;font-weight:850;-webkit-text-stroke:.7px}
 h1 svg{width:1.65em;filter:drop-shadow(0 2px #fff9)}
-header button,.score{height:46px;background:#fffffff2;border-radius:999px;box-shadow:0 4px 0 #72b5d03b,0 5px 16px #70a5ca1a}
+header button{height:46px;background:#fffffff2;border-radius:999px;box-shadow:0 4px 0 #72b5d03b,0 5px 16px #70a5ca1a}
 header button{width:46px}
 header button svg{width:52%}
-.score{display:flex;align-items:center;gap:6px;padding:0 19px 0 13px;font-weight:650;font-size:16px}
-.score svg{width:27px;margin-right:2px}
-.score b{font-size:21px;color:#f45c3c;font-family:ui-rounded,"Arial Rounded MT Bold",sans-serif}
 main{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;min-height:100svh;padding:clamp(65px,8vh,100px) 0 clamp(28px,5vh,80px);gap:clamp(35px,6.8vh,88px)}
 .clock{margin-top:calc(var(--dial) * .265);position:relative;width:var(--dial);height:var(--dial);font-size:calc(var(--dial) * .05);isolation:isolate}
 .buddy{position:absolute;width:40%;top:-26.5%;left:30%;z-index:-1;transform-origin:50% 90%;animation:hello 5s ease-in-out infinite}
@@ -79,22 +76,20 @@ body.active #go{width:6.6em}
 #volume::-moz-range-thumb{background:var(--red);border:none}
 dialog{width:min(375px,91vw);color:var(--ink);text-align:center;padding:30px 26px;border:none;background:var(--white);border-radius:30px;box-shadow:0 8px #ecd9bc,0 18px 55px #47290642}
 dialog::backdrop{background:#39556048;backdrop-filter:blur(5px)}
-dialog h2{margin:0 0 18px;font-size:24px}
-dialog p{margin:14px auto 21px;line-height:1.6;color:#806451}
-dialog button{height:46px;border-radius:25px;background:#f5ecdb;min-width:40%;margin:0 5px}
-dialog .primary{padding:0 20px}
+dialog:not(.orchard) h2{margin:0 0 18px;font-size:24px}
+dialog:not(.orchard) p{margin:14px auto 21px;line-height:1.6;color:#806451}
+dialog:not(.orchard) button{height:46px;border-radius:25px;background:#f5ecdb;min-width:40%;margin:0 5px}
+dialog:not(.orchard) .primary{padding:0 20px}
 dialog label{display:flex;align-items:center;justify-content:space-between;font-weight:650;padding:12px 0;border-bottom:1px solid #efe9dc}
 dialog input[type=number]{background:#f4ebdb;padding:8px 4px 8px 9px;text-align:center;border-radius:12px;width:72px;color:var(--shadow);font-weight:bold;cursor:text}
 dialog input[type=checkbox]{accent-color:var(--accent);width:23px;height:23px}
 #note{font-size:14px}
 .close{position:absolute;right:14px;top:17px;min-width:36px;height:36px;font-size:24px}
-#done svg{width:74px;margin:0 auto 14px}
+
 @media(max-width:780px){
 header{gap:8px;left:4%;right:4%;top:max(17px,env(safe-area-inset-top))}
-header button{width:38px}header button,.score{height:38px}
+header button{width:38px}header button{height:38px}
 h1{font-size:21px;gap:5px}
-.score{padding:0 11px;font-size:14px;gap:4px}
-.score svg{width:21px}.score b{font-size:18px}
 .dock{font-size:min(1.94vw,14px)}
 }
 @media(max-width:620px){
@@ -113,10 +108,9 @@ main{padding-top:max(82px,13vh);padding-top:max(82px,13svh);padding-bottom:max(3
 .sounds button{width:16.4%;font-size:.92em}
 .volume{border:0;padding:0;height:3.1em}
 #volume{width:10.5em}
-.score span{display:none}
 .adjust:after{inset:-.75em}
 }
-@media(max-width:375px){h1{font-size:18px}header{gap:6px}.score{padding:0 8px}}
+@media(max-width:375px){h1{font-size:18px}header{gap:6px}}
 @media(max-height:765px) and (max-width:620px){
   :root{--dial:min(74vw,max(234px,37vh));--dial:min(74vw,max(234px,37svh))}
   main{padding-top:clamp(68px,11vh,82px);padding-bottom:clamp(22px,4.8vh,36px);gap:40px}
@@ -125,7 +119,7 @@ main{padding-top:max(82px,13vh);padding-top:max(82px,13svh);padding-bottom:max(3
 @media(max-height:620px) and (orientation:landscape){
   :root{--dial:min(max(190px,calc((100svh - 105px) / 1.265)),39vw,310px)}
   main{flex-direction:row;gap:5vw;padding:55px 0 21px}
-  header{top:10px}header button,.score{height:33px}header button{width:33px}
+  header{top:10px}header button{height:33px}header button{width:33px}
   h1{font-size:18px}.dock{font-size:min(3.35vh,2.15vw);width:auto;flex-direction:column;padding:.7em;gap:.2em}
   .sounds{display:grid;grid-template-columns:repeat(3,1fr);gap:.35em}
   .sounds button{width:4.65em}
@@ -163,6 +157,124 @@ body:not(.active) .tracking{display:none}
 @media(min-width:621px) and (min-height:621px){.dock{flex-direction:column;padding:10px 14px 7px;gap:0}}
 @media(orientation:landscape) and (max-height:620px){.volume span{display:none}}
 @media(orientation:portrait){header{top:max(16px,env(safe-area-inset-top))}main{padding-top:max(12svh,calc(env(safe-area-inset-top) + 52px));padding-bottom:max(4svh,calc(env(safe-area-inset-bottom) + 10px))}}
+
+#garden{background:linear-gradient(#b3e6ff,#daefff 28%,#fffbdb 47%);overflow-y:auto}
+.land,.plants{width:390px;position:absolute;top:0;left:0}
+.garden-head{position:relative;text-align:center;height:64px;display:grid;place-items:center;padding-top:6px}
+.garden-head .back,#closeFruit{position:absolute;left:18px;top:15px;border-radius:50%;width:40px;height:40px;background:#fffef6f2;box-shadow:0 3px 0 #579cc831}
+.garden-head .back svg,.label svg{width:21px;fill:none;stroke:currentColor;stroke-width:2.7;stroke-linecap:round;stroke-linejoin:round}
+.garden-head h2{font-size:23px;letter-spacing:.04em;font-weight:850;-webkit-text-stroke:.25px}
+.tabs{margin:3px auto;width:193px;padding:4px;border-radius:24px;position:relative;display:flex;box-shadow:0 3px #5187a329;background:#fffef5}
+.tabs button{flex:1;height:34px;border-radius:22px;color:#896d59;font-size:16px}
+.tabs button[aria-pressed=true]{background:#419559;color:white;box-shadow:inset 0 -2px #388049}
+.plants{top:111px;height:246px}
+.fruit{position:absolute;filter:drop-shadow(0 3px 1px #80411b33);border-radius:50%}
+.fruit:hover{transform:scale(1.1) rotate(4deg)}
+.fruit svg{width:100%}
+.fresh{animation:grow .72s cubic-bezier(.35,1.58,.6,1) both;transform-origin:center top}
+@keyframes grow{0%{opacity:.1;transform:translateY(-9px) scale(.25)}100%{opacity:1;transform:scale(1)}}
+.flutter{animation:float 4s infinite ease-in-out}
+@keyframes float{50%{transform:translate(4px,-6px)}}
+.paper{position:relative;border-radius:32px 32px 0 0;background:#fffcf4;padding:21px 19px 16px;box-shadow:0 -3px #fff8,0 -6px 12px #4073430c}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:29px}
+.orchard h3{font-weight:800;font-size:19px;letter-spacing:.035em}
+.row>span{font-size:13px;color:#8a7058;font-weight:550}
+#stats{display:flex;justify-content:space-between;gap:8px;margin:13px 0 19px}
+.metric{flex:1;border-radius:20px;text-align:center;padding:12px 0 13px;background:#fff0cc;color:#855416;box-shadow:inset 0 -3px 0 #bc833517}
+.metric:nth-child(2){background:#e6f4db;color:#397141}
+.metric:nth-child(3){background:#ffe6dc;color:#b4422e}
+.metric div{font-size:13px;display:flex;justify-content:center;align-items:center;gap:4px;font-weight:700}
+.metric div svg{width:20px}
+.metric strong{font-family:ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;font-size:32px;line-height:1.28;display:inline-block;font-weight:800;margin:5px 3px 0 0;letter-spacing:-1px}
+.metric small{font-size:14px;font-weight:700}
+#records{margin-top:8px;scrollbar-width:thin}
+.entry{display:flex;width:100%;min-height:69px;padding:0 7px 0 3px;border-bottom:1.5px dashed #ecdfc7;text-align:left}
+.entry:last-child{border:0}
+.entry svg{width:45px;transform:rotate(-5deg);margin-right:13px}
+.entry b{font-size:16px;letter-spacing:.02em}
+.entry time{font-size:14px;font-variant-numeric:tabular-nums;font-weight:550;color:#876d54;margin:0 auto 0 13px}
+.entry em{font-style:normal;font-size:15px;background:#f6eddb;color:#765638;border-radius:18px;padding:5px 12px;line-height:1.35}
+.entry .new{font-size:12px;background:#ffe4cd;color:#ae4627;margin-left:8px;border-radius:12px;padding:2px 7px}
+#chart{display:flex;align-items:end;justify-content:space-around;height:158px;background:linear-gradient(to top,transparent 32px,#f0eadb 32px 33px,transparent 33px 76px,#f0eadb 76px 77px,transparent 77px 120px,#f0eadb 120px 121px,transparent 121px)}
+.day{width:46px;flex-direction:column;height:100%;justify-content:end;gap:5px;font-size:14px}
+.day span{height:27px;font-size:13px;color:#856c58;line-height:27px}
+.day i{width:24px;display:block;background:linear-gradient(#9bd778,#69b570);border-radius:11px 11px 3px 3px}
+.day[aria-pressed=true] i{background:linear-gradient(#ff9472,#f85842)}
+.day[aria-pressed=true] span,.day[aria-pressed=true] b{color:#c64531}
+.day:disabled{opacity:.45;cursor:default}
+#detail{border-radius:18px;padding:11px 13px;display:flex;align-items:center;justify-content:center;gap:6px;background:#f6efde;color:#73553f;font-size:14px;font-weight:650;margin-top:9px}
+#detail svg{width:23px}
+.congrats{width:100%;position:relative;border-radius:36px;background:linear-gradient(#fff4ce,#fffdf6 49%);box-shadow:0 7px #ead4a8,0 19px 40px #62451d38;text-align:center;padding:10px 22px 15px;animation:arrive .4s ease-out}
+@keyframes arrive{from{transform:translateY(16px) scale(.96);opacity:0}}
+#art{width:min(290px,100%);aspect-ratio:290/207;position:relative;margin:auto}
+.rays{position:absolute;inset:1px 1px auto;height:225px;background:repeating-conic-gradient(from 8deg at 50% 51%,#ffd36b50 0deg 9deg,transparent 9deg 24deg);mask-image:radial-gradient(ellipse,#000 0%,transparent 72%)}
+#art .fruit-drop{animation:settle .84s cubic-bezier(.26,.63,.32,1) both;transform-origin:145px 153px}
+@keyframes settle{0%{transform:translateY(-52px) scale(.4);opacity:.1}48%{transform:translateY(3px) scale(1.08,.9)}74%{transform:translateY(-8px) scale(.97,1.04)}100%{transform:none}}
+#art .glow{transform-origin:center;transform-box:fill-box;animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{transform:scale(.69) rotate(14deg)}}
+.label{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#427644;background:#e6f4db;font-weight:700;font-size:14px;border-radius:24px;padding:6px 13px}
+.label svg{width:16px;stroke-width:1.9}
+.congrats h2{font-size:27px;margin:12px 0 7px;letter-spacing:.03em}
+.congrats p{font-size:16px;color:#85654e;margin:0 0 21px}
+.congrats p strong{color:#db4b36}
+.congrats .primary{font-size:18px;border-radius:30px;background:linear-gradient(#ff795c,#f35440);color:white;box-shadow:0 4px #ce432f,0 7px 14px #c2532a22;width:264px;height:51px}
+.congrats .primary span{font:30px/1 Arial;margin-left:11px;transform:translateY(-1px)}
+#break{margin-top:12px;font-size:16px;height:43px;color:#6d5544;width:100%}
+#later{position:absolute;right:12px;top:12px;width:37px;height:37px;font-size:26px;font-weight:400;color:#8a6f4b}
+#picked svg{width:100px;margin:0 auto 12px}
+.pager{position:absolute;top:-45px;right:8px;display:flex;align-items:center;gap:1px;background:#fffdf5eb;border-radius:22px;box-shadow:0 2px #5c623223;font-weight:700;font-size:12px}
+.pager button{width:30px;height:34px;font-size:22px}
+#gardenBtn{width:auto;padding:0 12px;gap:5px;letter-spacing:.02em;white-space:nowrap;font-size:16px}
+#gardenBtn b{color:#cc432a;font-size:18px}
+#gardenBtn svg{width:23px}#gardenBtn span{font-size:21px;color:#ae8566}
+.orchard{color:#51382c;font-family:ui-rounded,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;overscroll-behavior:contain}
+.orchard h3,.orchard p,.orchard h2{margin:0}
+.orchard .congrats h2{margin:12px 0 7px}
+.orchard .congrats p{margin:0 0 21px}
+#garden{width:min(100vw,420px);max-width:100vw;max-height:96vh;max-height:96dvh;padding:0;box-shadow:0 12px 42px #56352129;text-align:left;overflow-x:hidden;scrollbar-width:thin}
+.garden-scene{position:relative;width:100%;aspect-ratio:390/359}
+.garden-content{position:absolute;top:0;left:0;width:390px;height:359px;transform-origin:top left}
+.paper{min-height:452px}
+#archive{font-size:13px;color:#91664d;margin:-6px 0 12px}
+#garden .emptyGarden{text-align:center;margin:30px auto;color:#896449;line-height:1.8}
+.entry .new{margin-right:4px}
+.metric strong.wide{font-size:23px}
+#done{padding:0;width:min(342px,93vw);max-height:94dvh;border-radius:34px}
+#done[data-phase=focus] .rested,#done[data-phase=rest] .congrats{display:none}
+.rested{padding:30px 14px}
+.rested h2{font-size:23px}
+.rested p,#fruitInfo p{margin:12px 0 22px;color:#805e44}
+.rested button{height:46px;padding:0 18px;margin:0 4px;border-radius:28px}
+.rested button:first-of-type{background:#f6ecda}
+.rested .primary{background:#51ad6d;box-shadow:0 4px #31814b}
+#fruitInfo{width:min(300px,92vw);padding:26px 12px}
+#fruitInfo .primary{width:80%;height:43px;font-size:16px;background:#ef6045;box-shadow:0 4px #c64c35}
+#done .primary{max-width:100%}
+body:has(dialog[open]){overflow:hidden}
+@media(max-width:620px){
+ #garden{max-height:100vh;max-height:100dvh;min-height:100vh;min-height:100dvh;max-width:none;width:100%;border-radius:0;padding-top:env(safe-area-inset-top);background:linear-gradient(#b3e6ff,#daefff 28%,#fffcf4 48%)}
+ .garden-scene{max-width:460px;margin:auto}
+ .paper{padding-bottom:max(22px,env(safe-area-inset-bottom))}
+ #gardenBtn{padding:0 10px;gap:4px;font-size:15px}
+ header h1{white-space:nowrap}
+}
+@media(max-width:405px){#fullscreen{display:none}}
+@media(max-width:369px){
+ #gardenBtn{font-size:14px;padding:0 8px}
+ header h1{font-size:17px}
+ .paper{padding:15px 10px 23px}
+ .metric strong{font-size:25px}
+ .metric small,.metric div{font-size:12px}
+ .entry svg{width:36px;margin-right:5px}
+ .entry em{font-size:13px;padding:6px 8px}
+ .entry time{margin-left:7px}
+ .entry .new{display:none}
+ .congrats{padding:8px 12px}
+ .congrats h2{font-size:24px}
+ .congrats p{font-size:14px}
+ #detail{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){.orchard *{animation:none!important}}
 </style>
 <link rel="apple-touch-icon" href="garden-icon.png">
 <link rel="icon" href="garden-icon.png">
@@ -220,6 +332,77 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
  <symbol id="star" viewBox="0 0 40 40"><path d="M16 5Q20 -2 24 5L28 12L36 14Q42 15 37 21L32 27L33 35Q33 40 26 37L20 34L13 37Q6 40 7 33L8 26L3 21Q-2 15 5 14L13 12Z" fill="#ffd452" stroke="#f6a72c" stroke-width="2.5"/><path d="M18 11L20 7" stroke="#fff7bc" stroke-linecap="round" stroke-width="3.5"/></symbol>
 </defs></svg>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="leafFill" x1="0" y1="0" x2="0.6" y2="1"><stop stop-color="#9bdb4e"/><stop offset="1" stop-color="#3fa750"/></linearGradient>
+<linearGradient id="wood" x2="0" y2="1"><stop stop-color="#ffda8e"/><stop offset="1" stop-color="#ec9949"/></linearGradient>
+<linearGradient id="grass" x2="0" y2="1"><stop stop-color="#9fda6b"/><stop offset="1" stop-color="#d6ed89"/></linearGradient>
+<radialGradient id="gold"><stop stop-color="#ffe78c" stop-opacity=".98"/><stop offset="1" stop-color="#fff0a5" stop-opacity="0"/></radialGradient>
+<g id="leaf">
+<path d="M0 0C6-22 30-23 45-15Q40 10 0 0Z" fill="url(#leafFill)" stroke="#4b9c46" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M1 0Q20-10 32-11" stroke="#dcf47c" stroke-width="2.2" stroke-linecap="round" fill="none" opacity=".71"/>
+</g>
+<g id="bloom" fill="#fffdf3"><ellipse cy="-6" rx="3.9" ry="5.5"/><ellipse cy="-6" rx="3.9" ry="5.5" transform="rotate(72)"/><ellipse cy="-6" rx="3.9" ry="5.5" transform="rotate(144)"/><ellipse cy="-6" rx="3.9" ry="5.5" transform="rotate(216)"/><ellipse cy="-6" rx="3.9" ry="5.5" transform="rotate(288)"/><circle r="4.3" fill="#ffbf36"/></g>
+<g id="floret"><path d="M0-9L3-4L9-3L5 2L6 7L0 5L-6 7L-5 2L-9-3L-3-4Z" fill="#ffda46" stroke="#f8b634" stroke-width=".8"/><circle r="2.4" fill="#fc9731"/></g>
+<g id="cloud"><path d="M0 39Q-2 22 18 24Q23 10 37 18C54-12 85 4 85 24Q103 15 108 32Q132 38 114 44H10Q0 44 0 39" fill="#fff"/></g>
+<g id="fence"><g stroke="#fff5d7" stroke-width="9"><path d="M0 14h135M0 35h135"/></g><path fill="#fffdf0" d="M0 58V5L6-1L12 5V58M25 58V5L31-1L37 5V58M50 58V5L56-1L62 5V58M75 58V5L81-1L87 5V58M100 58V5L106-1L112 5V58M125 58V5L131-1L137 5V58"/></g>
+<g id="butterfly"><path d="M2 1Q-15-25-20-10Q-22 0-10 2Q-19 11-9 14Q-2 13 2 1M2 1Q12-30 20-14Q25-5 13 1Q23 10 13 13Q6 12 2 1" fill="#ffcb56" stroke="#ea9f37" stroke-width="1.6"/><g fill="#fff4ac"><circle cx="-12" cy="-7" r="4"/><circle cx="14" cy="-9" r="4"/></g><path d="M2 8L1-3M1-3Q-1-11-6-12M1-3Q3-12 6-13" stroke-linecap="round" fill="none" stroke="#89533b" stroke-width="2"/></g>
+<g id="sprig">
+<path d="M0 0Q7-35-3-64T3-129M1-34Q-14-41-25-64M0-63Q16-67 23-89M-4-95Q-22-102-19-114" fill="none" stroke="#418d46" stroke-width="5" stroke-linecap="round"/>
+<path d="M0-1Q7-35-3-64T3-129" fill="none" stroke="#94c94f" stroke-width="2.4"/>
+<use href="#leaf" transform="translate(2 -23) rotate(-9) scale(1.15)"/><use href="#leaf" transform="translate(1 -15) scale(-1 1) rotate(-12)"/>
+<use href="#leaf" transform="translate(-13 -44) scale(-.95 .95) rotate(24)"/><use href="#leaf" transform="translate(3 -48) rotate(23) scale(.86)"/>
+<use href="#leaf" transform="translate(-21 -56) scale(-.69 .69) rotate(-19)"/><use href="#leaf" transform="translate(14 -73) rotate(6) scale(.96)"/>
+<use href="#leaf" transform="translate(-6 -78) scale(-1 1) rotate(-3)"/><use href="#leaf" transform="translate(-5 -91) rotate(-18) scale(.79)"/>
+<use href="#leaf" transform="translate(-12 -102) scale(-.8 .8) rotate(15)"/>
+<use href="#leaf" transform="translate(0 -118) rotate(-3) scale(.87)"/><use href="#leaf" transform="translate(1 -122) scale(-.78 .78) rotate(-13)"/>
+<use href="#leaf" transform="translate(2 -128) scale(.55) rotate(-43)"/>
+<use href="#floret" transform="translate(-20 -116) rotate(21) scale(.85)"/><use href="#floret" transform="translate(29 -91) rotate(-17)"/>
+</g>
+<g id="bed">
+<path d="M12 0H311L323 24H0Z" fill="#8c4c2a" stroke="#a0592d" stroke-width="4" stroke-linejoin="round"/>
+<path d="M20 2H303L312 18H9Z" fill="#a86838"/>
+<path d="M3 20H320L313 49Q313 53 308 53H15Q10 53 10 49Z" fill="url(#wood)" stroke="#c07b32" stroke-width="2"/>
+<rect x="-2" y="15" width="327" height="10" rx="4" fill="#ffdb8c" stroke="#d78f44" stroke-width="2"/>
+<path d="M7 18H316M35 31Q54 35 90 32T172 32M217 33Q232 30 271 33M155 45Q209 42 234 45M80 45Q66 40 58 44T38 45" stroke="#ffe2a6" stroke-width="2" fill="none" stroke-linecap="round"/>
+<path d="M22 26L24 52M301 26L299 52" stroke="#cf7f3d" stroke-width="2"/>
+<g fill="#ac6532"><circle cx="16" cy="33" r="2.2"/><circle cx="18" cy="45" r="2.2"/><circle cx="307" cy="33" r="2.2"/><circle cx="305" cy="45" r="2.2"/></g>
+<path d="M161 36C152 25 139 37 161 48C183 37 171 25 161 36Z" fill="#fff0c5"/>
+</g>
+<g id="basket">
+<path d="M-69-9Q-60 40-52 41Q0 52 52 41Q60 40 69-9Z" fill="url(#wood)" stroke="#c37b32" stroke-width="2.7"/>
+<g stroke="#d88d35" stroke-width="4" fill="none"><path d="M-59 16Q0 26 59 16M-56 29Q0 40 56 29M-43 3L-36 43M-17 5L-14 45M17 5L14 45M43 3L36 43"/></g>
+<path d="M-70-12Q0 3 70-12Q81-2 70 3Q0 18-70 3Q-81-2-70-12Z" fill="#ffda84" stroke="#c47b33" stroke-width="2.5"/>
+<path d="M-64-6Q0 6 64-6" fill="none" stroke="#ffefbb" stroke-width="3" stroke-linecap="round"/>
+<path d="M0 18C-12 4-33 21 0 39C33 21 12 4 0 18Z" fill="#fff6d8" stroke="#e79141" stroke-width="2"/>
+</g>
+<symbol id="smile" viewBox="0 0 200 176">
+  <path d="M100 39C157 20 194 58 193 108C192 161 144 177 100 173C44 179 6 154 7 109C6 59 44 21 100 39" fill="url(#skin)" stroke="#df4430" stroke-width="3"/>
+  <path d="M30 88Q36 70 53 64" fill="none" stroke="#ffb998" stroke-width="9" stroke-linecap="round"/><ellipse cx="26" cy="102" rx="4" ry="5" fill="#ffb998"/>
+  <g class="face">
+   <g fill="#ff9885"><ellipse cx="47" cy="118" rx="15" ry="9"/><ellipse cx="153" cy="118" rx="15" ry="9"/></g>
+   <path stroke="#ff6957" stroke-width="2.7" stroke-linecap="round" d="M43 115l-2 5m9-5-2 5m9-5-2 5m93-5-2 5m9-5-2 5m9-5-2 5"/>
+   <path d="M52 103Q61 84 74 103M126 103Q137 84 148 103" stroke="#522b21" stroke-width="7" fill="none" stroke-linecap="round"/>
+   <path d="M89 109Q100 113 111 109C110 129 90 129 89 109Z" fill="#53292a" stroke="#53292a" stroke-width="4" stroke-linejoin="round"/>
+   <path d="M93 119Q100 114 107 119Q100 129 93 119" fill="#ff9a8d"/>
+  </g>
+  <path d="M48 45Q65 23 94 34L108 35Q137 26 160 49Q142 59 121 53Q120 69 90 73Q82 62 87 54Q68 63 48 45" fill="#d53e2f" opacity=".55"/>
+  <path d="M97 35Q101 14 111 5Q118 0 123 8Q126 12 121 16Q111 21 108 34Q135 21 155 41Q138 51 117 46Q113 61 88 67Q83 55 91 44Q69 56 47 41Q66 23 97 35Z" stroke-linejoin="round" stroke="#479337" stroke-width="3.5" fill="url(#stem)"/>
+  <path d="M61 40Q71 35 81 37M95 55L101 47" stroke="#d3f781" stroke-width="4" stroke-linecap="round"/>
+ </symbol><symbol id="wink" viewBox="0 0 200 176">
+  <path d="M100 39C157 20 194 58 193 108C192 161 144 177 100 173C44 179 6 154 7 109C6 59 44 21 100 39" fill="url(#skin)" stroke="#df4430" stroke-width="3"/>
+  <path d="M30 88Q36 70 53 64" fill="none" stroke="#ffb998" stroke-width="9" stroke-linecap="round"/><ellipse cx="26" cy="102" rx="4" ry="5" fill="#ffb998"/>
+  <g class="face">
+   <g fill="#ff9885"><ellipse cx="47" cy="118" rx="15" ry="9"/><ellipse cx="153" cy="118" rx="15" ry="9"/></g>
+   <path stroke="#ff6957" stroke-width="2.7" stroke-linecap="round" d="M43 115l-2 5m9-5-2 5m9-5-2 5m93-5-2 5m9-5-2 5m9-5-2 5"/>
+   <ellipse cx="63" cy="99" rx="9" ry="11" fill="#4b2826"/><circle cx="60" cy="95" r="3" fill="white"/><path d="M126 101L144 94M126 101L144 106" stroke="#522b21" stroke-width="6" stroke-linecap="round"/>
+   <path d="M89 109Q100 113 111 109C110 129 90 129 89 109Z" fill="#53292a" stroke="#53292a" stroke-width="4" stroke-linejoin="round"/>
+   <path d="M93 119Q100 114 107 119Q100 129 93 119" fill="#ff9a8d"/>
+  </g>
+  <path d="M48 45Q65 23 94 34L108 35Q137 26 160 49Q142 59 121 53Q120 69 90 73Q82 62 87 54Q68 63 48 45" fill="#d53e2f" opacity=".55"/>
+  <path d="M97 35Q101 14 111 5Q118 0 123 8Q126 12 121 16Q111 21 108 34Q135 21 155 41Q138 51 117 46Q113 61 88 67Q83 55 91 44Q69 56 47 41Q66 23 97 35Z" stroke-linejoin="round" stroke="#479337" stroke-width="3.5" fill="url(#stem)"/>
+  <path d="M61 40Q71 35 81 37M95 55L101 47" stroke="#d3f781" stroke-width="4" stroke-linecap="round"/>
+ </symbol></defs></svg>
+
 <div class="sky" aria-hidden="true"><canvas></canvas></div>
 <svg style="position:absolute;width:0;height:0" aria-hidden="true">
 <defs>
@@ -232,9 +415,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 </defs></svg>
 <header>
  <h1><svg viewBox="0 0 200 176" aria-hidden="true"><use href="#tomato"/></svg>小番茄钟</h1>
- <div class="score"><svg viewBox="0 0 40 40"><use href="#star"/></svg><span>今日专注</span><b id="count">0</b>次</div>
  <button id="settings" aria-label="设置" title="设置"><svg class="line" viewBox="0 0 24 24"><path d="M10 2H14L15 4.5 17 5.6 19.5 5.3 21.8 9 20 11V13L21.8 15 19.5 18.7 17 18.4 15 19.5 14 22H10L9 19.5 7 18.4 4.5 18.7 2.2 15 4 13V11L2.2 9 4.5 5.3 7 5.6 9 4.5Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
  <button id="fullscreen" aria-label="全屏" title="全屏"><svg class="line" viewBox="0 0 24 24"><use href="#expand"/></svg></button>
+ <button id="gardenBtn" aria-label="我的番茄园" aria-haspopup="dialog"><svg viewBox="0 0 200 176"><use href="#tomato"/></svg>番茄园 <b id="count">0</b><span>›</span></button>
 </header>
 <main>
 <section class="clock" aria-label="番茄钟">
@@ -292,7 +475,33 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <button value="save" class="primary">保存</button>
 </form></dialog>
 <dialog id="ask"><h2>结束这一轮吗？</h2><p>本轮进度会清零。</p><form method="dialog"><button value="cancel">取消</button><button class="primary" value="yes">确定</button></form></dialog>
-<dialog id="done"><svg viewBox="0 0 40 40"><use href="#star"/></svg><h2></h2><p></p><form method="dialog"><button value="skip">稍后再说</button><button class="primary" value="next"></button></form></dialog>
+<dialog id="done" class="orchard" aria-label="计时结束">
+<form class="congrats" method="dialog">
+<div class="rays"></div>
+<div id="art"></div>
+<div class="label"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8.3"/><path d="M10 5v5l3 2"/></svg><span id="doneTime"></span></div>
+<h2>收获一颗小番茄！</h2>
+<p><span id="harvestDay">今天</span>的第 <strong id="ordinal"></strong> 颗，已放进番茄园啦。</p>
+<button class="primary" id="visit" value="visit">去番茄园看看 <span>›</span></button>
+<button id="break" value="next">休息 5 分钟</button>
+<button value="skip" id="later" aria-label="稍后再说">×</button>
+</form>
+<form class="rested" method="dialog"><h2>休息好啦！</h2><p>准备好再开始下一轮吧。</p><button value="skip">稍后再说</button><button class="primary" value="next">开始专注</button></form>
+</dialog>
+<dialog id="garden" class="orchard" aria-label="我的番茄园">
+<div class="garden-scene"><div class="garden-content">
+<div class="land"></div>
+<div class="garden-head"><button class="back" aria-label="返回番茄钟"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>我的番茄园</h2></div>
+<div class="tabs"><button data-range="today">今天</button><button data-range="week">本周</button></div>
+<div class="plants"></div></div></div>
+<section class="paper">
+<div class="row"><h3 id="summary"></h3><span id="date"></span></div>
+<div id="stats"></div><p id="archive" hidden></p>
+<div class="row"><h3 id="logtitle"></h3><span id="guide"></span></div>
+<div id="records"></div>
+</section>
+</dialog>
+<dialog id="fruitInfo" class="orchard" aria-labelledby="pickedTitle"><button id="closeFruit" aria-label="关闭">×</button><div id="picked"></div><h3 id="pickedTitle"></h3><p></p><button class="primary">知道啦</button></dialog>
 <dialog id="install"><form method="dialog">
 <h2 id="installTitle">添加到主屏幕</h2>
 <p id="installGuide">用 Safari 打开此页，点「共享」→「添加到主屏幕」。如有「作为网页 App 打开」，请打开它。添加后，从主屏幕进入，再保存声音。</p>
@@ -680,6 +889,179 @@ const scenery=(()=>{
   return {select}
 })()
 
+// The timer stores each completed session by its local finish date. Existing
+// daily star counts include older rounds with no recoverable duration.
+function setupGarden(){
+ const days=['周一','周二','周三','周四','周五','周六','周日']
+ const panel=$('#garden'),info=$('#fruitInfo')
+ const two=n=>String(n).padStart(2,'0')
+ const dateLabel=d=>(d.getMonth()+1)+'月'+d.getDate()+'日'
+ const sum=items=>items.reduce((s,r)=>s+(r.minutes||0),0)
+ const durations=items=>items.length&&!items.some(r=>r.minutes)?'—':sum(items)
+ let data,today,dates,weekly=false
+ function readWeek(){
+  const now=new Date(Date.now())
+  today=(now.getDay()+6)%7
+  dates=days.map((_,n)=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-today+n,12))
+  data=dates.map((d,k)=>{
+   const key=day(d)
+   const entries=state.harvests?.[key]||[]
+   const old=Math.max(0,(state.stars[key]||0)-entries.length)
+   return Array.from({length:old+entries.length},(_,i)=>{
+    const [end,minutes]=entries[i-old]||[]
+    const at=new Date(end)
+    return {day:k,i,minutes,time:end?two(at.getHours())+':'+two(at.getMinutes()):'旧版'}
+   })
+  })
+ }
+ const faces=['tomato','wink','smile']
+ const tomato=i=>'<svg viewBox="0 0 200 176"><use href="#'+faces[i%3]+'"/></svg>'
+ const use=(id,x,y,scale=1,angle=0)=>'<use href="#'+id+'" transform="translate('+x+' '+y+') rotate('+angle+') scale('+scale+')"/>'
+ const art=$('#art')
+ art.innerHTML=`<svg viewBox="0 0 290 207">
+ <ellipse cx="145" cy="188" rx="70" ry="7" fill="#d78531" opacity=".15"/>
+ ${use('leaf',81,137,-.94,32)}${use('leaf',200,141,.94,-10)}
+ <path d="M71 139Q63 117 145 115T219 139" fill="#ae6933"/>
+ <g class="fruit-drop"><use href="#smile" x="70" y="12" width="150" height="139"/></g>
+ ${use('basket',145,143)}
+ <g fill="#fff9d9" transform="translate(213 46) rotate(8)"><rect x="-27" y="-18" width="56" height="36" rx="18" fill="#ff764d" stroke="#fffef0" stroke-width="3"/><text y="7" text-anchor="middle" font-size="21" font-weight="900">+1</text></g>
+ ${[[51,75,24],[36,117,11],[218,101,19],[60,25,14],[240,137,12]].map(([x,y,w])=>`<use color="#ffbd32" href="#sparkle" x="${x}" y="${y}" width="${w}" height="${w*1.2}"/>`).join('')}
+ ${use('leaf',64,64,-.46,61)}${use('leaf',235,74,.46,-23)}
+ <circle cx="49" cy="153" r="4" fill="#ffa273"/><circle cx="84" cy="53" r="3" fill="#f59d68"/>
+ </svg>`
+ $('.land').innerHTML=`<svg viewBox="0 0 390 390">
+ <circle cx="334" cy="66" r="52" fill="url(#gold)"/><circle cx="334" cy="66" r="26" fill="#ffdb67"/>
+ ${use('cloud',-34,70,.98)}${use('cloud',268,61,.68)}
+ <path d="M0 181Q72 125 189 179T390 152V315H0" fill="#a5d984"/>
+ <path d="M0 192Q56 152 198 195T390 178V318H0" fill="#82c98a"/>
+ ${use('fence',-40,185,.85,-6)}${use('fence',320,165,.85,7)}
+ <path d="M0 210Q90 185 201 209T390 204V390H0" fill="url(#grass)"/>
+ <ellipse cx="195" cy="341" rx="168" ry="14" fill="#6d9e454a"/>
+ <g class="flutter">${use('butterfly',58,123,.72,23)}</g>
+ ${[[15,258,.55],[30,296,.92],[11,308,.61],[354,274,.6],[369,297,.97],[380,314,.43],[40,345,.8],[20,352,.44],[339,351,.7],[345,239,.5],[78,224,.35],[311,225,.38]].map(([x,y,r],i)=>use('bloom',x,y,r,i*13)).join('')}
+ ${[[16,330],[24,233],[365,328],[373,246],[293,350],[68,352]].map(([x,y])=>use('leaf',x,y,.34,-24)+use('leaf',x+4,y,.26,200)).join('')}
+ </svg>`
+ const icons=[
+ '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffc85f"/><circle cx="12" cy="12" r="6.2" fill="#fff6db"/><circle cx="12" cy="12" r="3" fill="#e59723"/><path d="M12 12L21 3M17 7V3M17 7H21" stroke="#a86c26" stroke-width="2" stroke-linecap="round"/></svg>',
+ '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fcfff3" stroke="#71ad63" stroke-width="2.8"/><path stroke="#47854b" stroke-width="2.5" stroke-linecap="round" fill="none" d="M12 6v6l4 2"/></svg>',tomato(0)]
+ function plot(records,page=Math.max(0,Math.ceil(records.length/12)-1)){
+  const root=$('.plants')
+  const items=records.slice(page*12,page*12+12)
+  const dense=items.length>3
+  const branch=(x,scale)=>use('sprig',x,184,scale)
+  let frame='<svg viewBox="0 0 390 246">'+use('bed',34,174)+[94,195,296].map((x,k)=>branch(x,dense?1.12:k===1?1.06:.91)).join('')
+  frame+=use('leaf',48,195,.58,160)+use('leaf',347,196,.57,34)+use('bloom',347,195,.72)
+  frame+='</svg>'
+  root.innerHTML=frame
+  if(records.length>12){
+   const pages=Math.ceil(records.length/12)
+   const pager=document.createElement('div')
+   pager.className='pager'
+   pager.innerHTML='<button aria-label="上一箱">‹</button><span>'+(page+1)+' / '+pages+'</span><button aria-label="下一箱">›</button>'
+   pager.firstChild.onclick=()=>plot(records,(page+pages-1)%pages)
+   pager.lastChild.onclick=()=>plot(records,(page+1)%pages)
+   root.append(pager)
+  }
+  items.forEach((r,i)=>{
+  const n=items.length
+  const plant=dense?i%3:(n===2?i*2:n===1?1:i)
+  const k=Math.floor(i/3)
+  const x=94+101*plant+(dense?[-23,22,-22,23][k]:0)
+  const y=dense?([86,98,134,146][k]+(plant===1?-7:1)):(plant===1?100:121)
+  const w=dense?49:(plant===1?86:77)
+  const b=document.createElement('button')
+  b.className='fruit'+(i===n-1?' fresh':'')
+  b.style.cssText='left:'+(x-w/2)+'px;top:'+(y-w*.44)+'px;width:'+w+'px;height:'+w*.88+'px'
+  b.innerHTML=tomato(r.i)
+  b.setAttribute('aria-label',days[r.day]+' '+r.time+(r.minutes?' 专注'+r.minutes+'分钟':' 番茄'))
+  b.onclick=()=>details(r)
+  root.append(b)
+  })
+ }
+ function details(r){
+  $('#picked').innerHTML=tomato(r.i)
+  $('#pickedTitle').textContent=(r.day===today?'今天':days[r.day])+'的第 '+(r.i+1)+' 颗番茄'
+  $('#fruitInfo p').textContent=r.minutes?r.time+' 收获 · 专注 '+r.minutes+' 分钟':'这颗番茄来自旧版，未记录时长。'
+  info.showModal()
+ }
+ all('#fruitInfo button').forEach(b=>b.onclick=()=>info.close())
+ function dayInfo(k){
+  all('.day').forEach((b,j)=>b.setAttribute('aria-pressed',j===k))
+  const a=data[k]
+  $('#detail').innerHTML=tomato(0)+days[k]+'　收获 '+a.length+' 颗番茄　·　'+(durations(a)==='—'?'时长未记录':'专注 '+sum(a)+' 分钟')
+ }
+ function chart(root){
+  const max=Math.max(...data.map(a=>a.length),3)
+  root.innerHTML='<div id="chart">'+data.map((a,k)=>
+   '<button class="day" '+(k>today?'disabled':'')+'><b>'+(k>today?'–':a.length)+'</b><i style="height:'+Math.max(3,a.length*90/max)+'px"></i><span>'+days[k]+'</span></button>'
+  ).join('')+'</div><div id="detail" aria-live="polite"></div>'
+  all('.day').forEach((b,k)=>b.onclick=()=>dayInfo(k))
+  dayInfo(today)
+ }
+ function log(root,records){
+  if(!records.length){
+   root.innerHTML='<p class="emptyGarden">完成一次专注，<br>就能收获今天的第一颗小番茄啦！</p>'
+   return
+  }
+  records.slice().reverse().forEach((r,k)=>{
+   const b=document.createElement('button')
+   b.className='entry'
+   b.innerHTML=tomato(r.i)+'<b>第 '+(r.i+1)+' 颗</b><time>'+r.time+'</time>'+(!k&&r.minutes?'<span class="new">新收获</span>':'')+'<em>'+(r.minutes?r.minutes+' 分钟':'时长未记录')+'</em>'
+   b.onclick=()=>details(r)
+   root.append(b)
+  })
+ }
+ function resize(){
+  if(panel.open) $('.garden-content').style.transform='scale('+($('.garden-scene').clientWidth/390)+')'
+ }
+ function redraw(){
+  readWeek()
+  const records=weekly?data.flat():data[today]
+  const old=records.filter(r=>!r.minutes).length
+  plot(records)
+  $('#summary').textContent=(weekly?'本周':'今天')+'的收获'
+  $('#date').textContent=weekly?dateLabel(dates[0])+' － '+dateLabel(dates[6]):dateLabel(dates[today])+'　'+days[today]
+  $('#stats').innerHTML=['专注次数','累计时长','收获番茄'].map((v,i)=>{
+   const amount=i===1?durations(records):records.length
+   return '<div class="metric"><div>'+icons[i]+v+'</div><strong class="'+(String(amount).length>3?'wide':'')+'">'+amount+'</strong><small>'+['次','分钟','颗'][i]+'</small></div>'
+  }).join('')
+  $('#archive').hidden=!old
+  $('#archive').textContent='含旧版 '+old+' 次专注，这些时长未记录。'
+  $('#logtitle').textContent=weekly?'每天收获了几颗？':'收获记录'
+  $('#guide').textContent=weekly?'点柱子看时长':records.length?'最近的在前面':''
+  const root=$('#records')
+  root.replaceChildren()
+  if(weekly)chart(root)
+  else log(root,records)
+  all('[data-range]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.range===(weekly?'week':'today')))
+  resize()
+ }
+ function open(){
+  weekly=false
+  panel.showModal()
+  redraw()
+  panel.scrollTop=0
+ }
+ $('#gardenBtn').onclick=()=>{if(!check())open()}
+ $('.garden-head .back').onclick=()=>panel.close()
+ all('[data-range]').forEach(b=>b.onclick=()=>{weekly=b.dataset.range==='week';redraw()})
+ window.addEventListener('resize',resize)
+ function reward(end,minutes){
+  const key=day(end)
+  const byDate=state.harvests||(state.harvests={})
+  const entries=byDate[key]||(byDate[key]=[])
+  if(!entries.some(r=>r[0]===end)){
+   entries.push([end,minutes])
+   state.stars[key]=(state.stars[key]||0)+1
+  }
+  $('#harvestDay').textContent=key===day()?'今天':dateLabel(new Date(end))
+  $('#ordinal').textContent=state.stars[key]
+  $('#doneTime').textContent='专注完成 · '+minutes+' 分钟'
+  $('#break').textContent='休息 '+state.rest+' 分钟'
+ }
+ return {open,reward,refresh(){if(panel.open)redraw()}}
+}
+
 const $=selector=>document.querySelector(selector)
 const all=selector=>[...document.querySelectorAll(selector)]
 const svgNS='http://www.w3.org/2000/svg'
@@ -843,7 +1225,7 @@ function progress(remainingSeconds,minutes){
   label.textContent='已完成 '+percent+'%'
 }
 // Save the next mode immediately, but show 100% while the reward is on screen.
-const visibleMode=()=>done.open?done.dataset.mode:state.mode
+const visibleMode=()=>done.open?done.dataset.phase:state.mode
 function updateTime(){
   const seconds=done.open?0:Math.ceil(remaining()/1000),mins=Math.floor(seconds/60)
   const str=String(mins).padStart(2,'0')+String(seconds%60).padStart(2,'0')
@@ -885,15 +1267,14 @@ function reset(mode){
   stopSound();render()
 }
 const done=$('#done')
+const orchard=setupGarden()
+let calendarDay=day()
 function finish(){
-  const worked=focus(), date=day(state.end), late=Date.now()-state.end
-  if(worked)state.stars[date]=(state.stars[date]||0)+1
+  const worked=focus(), late=Date.now()-state.end
+  if(worked)orchard.reward(state.end,state.focus)
   for(const el of all('dialog[open]'))el.close('cancel')
-  done.dataset.mode=state.mode
+  done.dataset.phase=state.mode
   if(worked&&state.bell&&late<60000)soundscape.ding()
-  $('#done h2').textContent=worked?'太棒啦，收获一颗星！':'休息好啦！'
-  $('#done p').textContent=worked?'看看远处，伸个懒腰吧。':'准备好再开始下一轮吧。'
-  $('#done .primary').textContent=worked?'休息 '+state.rest+' 分钟':'开始专注'
   done.returnValue='skip'
   done.showModal()
   reset(worked?'rest':'focus')
@@ -902,7 +1283,13 @@ function check(){
   if(state.end&&remaining()===0){finish();return true}
   return false
 }
-done.onclose=()=>{if(done.returnValue==='next')start();else render()}
+done.onclose=()=>{
+  if(done.returnValue==='next')start()
+  else{
+    render()
+    if(done.returnValue==='visit')orchard.open()
+  }
+}
 $('#go').onclick=()=>{if(!check())state.end?pause():start()}
 function changeMode(mode){
   if(check())return
@@ -956,7 +1343,7 @@ document.onfullscreenchange=()=>{
 }
 setInterval(()=>{
   if(state.end&&!check())updateTime()
-  if($('#count').textContent!==String(state.stars[day()]||0))render()
+  if(calendarDay!==day()){calendarDay=day();render();orchard.refresh()}
 },100)
 function restoreSound(){
   if(document.hidden||done.open||check()||!focus()||state.paused||!state.volume||state.sound==='none')return
@@ -980,7 +1367,10 @@ document.addEventListener('click',e=>{
 })
 window.addEventListener('storage',event=>{
   if(event.key===key){
-    Object.assign(state,read())
+    const stored=read()
+    if(JSON.stringify(stored)===JSON.stringify(state))return
+    Object.assign(state,stored)
+    orchard.refresh()
     soundscape.volume(state.volume/100)
     if((playing||playStatus!=='idle')&&(!state.end||state.sound==='none'))stopSound()
     if(focus()&&state.end&&playing)soundscape.play(state.sound)
@@ -1002,11 +1392,11 @@ if(installed){
 if(inChat)$('#installGuide').textContent='先点微信右上角「···」，选择在 Safari 中打开。然后点共享，选择「添加到主屏幕」。'
 $('#how').onclick=()=>info.showModal()
 const offline=$('#offline')
-const cacheKey='garden-iphone-1'
+const cacheKey='garden-iphone-2'
 const offlineFiles=['rain','wave','forest','piano','moonlight','chime'].map(name=>'./ios-'+name+'.mp3')
 function ready(){offline.textContent='已保存全部声音 ✓';offline.disabled=true}
 if('serviceWorker' in navigator&&'caches' in window){
-  navigator.serviceWorker.register('./ios-sw.js',{scope:'./ios.html'}).then(async()=>{
+  navigator.serviceWorker.register('./ios-sw.js',{scope:'./ios.html',updateViaCache:'none'}).then(async()=>{
     await navigator.serviceWorker.ready
     const c=await caches.open(cacheKey)
     if((await Promise.all(offlineFiles.map(file=>c.match(file)))).every(Boolean))ready()
