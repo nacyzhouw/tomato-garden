@@ -89,8 +89,9 @@ input{width:100%;font-size:16px;border:1px solid #c6dbe1;background:white;paddin
 <section id="android" hidden>
 <h2>正在请求下载安卓版</h2>
 <p>下载完成后，请家长打开安装包，<br>按手机提示确认安装。已有旧版请直接覆盖安装，保留记录。</p>
-<a class="btn" id="apk" href="./tomato-garden.apk?v=12" download="tomato-garden.apk">没开始下载？点这里</a>
-<small>Android 8.0 及以上 · v1.2 · 9.6 MB · 免费</small>
+<small>系统返回会暂停，回桌面或锁屏会继续。</small>
+<a class="btn" id="apk" href="./tomato-garden.apk?v=13" download="tomato-garden.apk">没开始下载？点这里</a>
+<small>Android 8.0 及以上 · v1.3 · 9.6 MB · 免费</small>
 </section>
 <section id="apple" hidden>
 <h2>把小番茄钟放到主屏幕</h2>
@@ -100,7 +101,7 @@ input{width:100%;font-size:16px;border:1px solid #c6dbe1;background:white;paddin
 <li><span>如有「作为网页 App 打开」，请开启，再点<b>「添加」</b>。</span></li>
 </ol>
 <a class="btn" href="./ios.html">先用一下小番茄钟</a>
-<small>从桌面图标打开后，点「离线声音」保存音乐。</small>
+<small>从桌面图标打开后，点「离线声音」保存音乐。从屏幕左边缘向右滑可暂停。</small>
 </section>
 <section id="inapp" hidden>
 <h2 id="openTitle">请用浏览器打开</h2>
@@ -109,7 +110,7 @@ input{width:100%;font-size:16px;border:1px solid #c6dbe1;background:white;paddin
 <input id="url" aria-label="安装链接" readonly hidden>
 <small id="feedback" role="status">也可以复制链接，粘贴到浏览器中打开。</small>
 </section>
-<footer><a id="web" href="./?v=mobile12">直接用网页版</a><a id="switch" href="#choose" hidden>其他安装方式</a></footer>
+<footer><a id="web" href="./?v=mobile13">直接用网页版</a><a id="switch" href="#choose" hidden>其他安装方式</a></footer>
 </article>
 </main>
 <script>
@@ -150,8 +151,12 @@ else if(android){
    document.removeEventListener('visibilitychange',download)
    byId('apk').click()
   }
-  document.addEventListener('visibilitychange',download)
-  download()
+  if(performance.getEntriesByType('navigation')[0]?.type==='back_forward'){
+   byId('apk').textContent='下载安卓版'
+  }else{
+   document.addEventListener('visibilitychange',download)
+   download()
+  }
  }
 }
 </script>
