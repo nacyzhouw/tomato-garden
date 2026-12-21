@@ -505,7 +505,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <dialog id="install"><form method="dialog">
 <h2 id="installTitle">添加到主屏幕</h2>
 <p id="installGuide">用 Safari 打开此页，点「共享」→「添加到主屏幕」。如有「作为网页 App 打开」，请打开它。添加后，从主屏幕进入，再保存声音。</p>
-<p id="hint">选择喜欢的声音，点「开始专注」。锁屏时请保持播放。系统暂停音频或关闭网页后，可能听不到结束提示。</p>
+<p id="hint">首次点「开始专注」会播放小雨声。可换声音，也可选「安静」。锁屏时请保持播放。系统暂停音频或关闭网页后，可能听不到结束提示。</p>
 <button id="offline" type="button" class="primary">保存全部声音 · 约 9 MB</button><button class="back">知道了</button>
 </form></dialog>
 <script>
@@ -656,7 +656,7 @@ const soundscape=(()=>{
     })
   }
   function silence(){ending=false;stop()}
-  return {native:true,play,stop,volume,init,awake,ding,silence,get}
+  return {native:true,defaultSound:'rain',play,stop,volume,init,awake,ding,silence,get}
 })()
 
 // All artwork is local. A single animation clock drives only the selected scene.
@@ -1096,6 +1096,13 @@ const total=()=>state[state.mode]*60000
 const remaining=()=>state.end?Math.max(0,state.end-Date.now()):state.paused||total()
 const isActive=()=>!!(state.end||state.paused)
 const focus=()=>state.mode==='focus'
+// Older pages stored the same "none" for the initial setting and a tap on Quiet.
+const needsDefault=()=>soundscape.defaultSound&&!state.soundChosen&&state.sound==='none'&&focus()
+function preselectSound(){
+  if(!needsDefault()||state.end)return
+  state.sound=soundscape.defaultSound
+  state.preview=false
+}
 let restoring=false,playing=false,playStatus='idle',lastVolume=state.volume||40, wakeLock
 async function stayAwake(){
   if(!navigator.wakeLock||document.hidden||!state.end||wakeLock)return
@@ -1130,6 +1137,7 @@ window.addEventListener('soundstate',event=>{
   showSound()
 })
 $('#song').onclick=()=>{
+  if(needsDefault()&&state.end){selectSound(soundscape.defaultSound);return}
   if(focus()&&['slow','retry'].includes(playStatus))startSound()
 }
 window.addEventListener('sounderror',()=>{
@@ -1150,11 +1158,14 @@ function showSound(){
   const notice={loading:'正在缓冲声音…',slow:'加载较慢，点此重试',retry:'声音未播放，点此重试'}
   const names={rain:'小雨声',wave:'海浪声',forest:'森林声',box:'八音盒',piano:'轻音乐'}
   if(restoring)notice.retry='点一下恢复'+(names[state.sound]||'声音')
+  const offerSound=needsDefault()&&state.end&&state.volume
   const canRetry=!silent&&['slow','retry'].includes(playStatus)
   const song=$('#song')
-  song.textContent=silent?'休息时自动静音':notice[playStatus]||(playing?titles[state.sound]||'':'')
+  const hint=offerSound?'点一下开启小雨声':
+    focus()&&!isActive()&&!state.soundChosen&&state.volume&&state.sound===soundscape.defaultSound?'开始专注时播放小雨声':''
+  song.textContent=silent?'休息时自动静音':notice[playStatus]||(playing?titles[state.sound]||'':hint)
   song.hidden=!song.textContent
-  song.disabled=!canRetry
+  song.disabled=!canRetry&&!offerSound
 
   for(const btn of all('[data-sound]')){
     btn.disabled=silent
@@ -1178,10 +1189,10 @@ function setVolume(v){
 }
 $('#volume').oninput=e=>setVolume(Number(e.target.value))
 $('#mute').onclick=()=>setVolume(state.volume?0:lastVolume)
-for(const btn of all('[data-sound]'))btn.onclick=()=>{
+function selectSound(sound){
   restoring=false
-  const sound=btn.dataset.sound
-  state.sound=sound===state.sound&&playing?'none':sound
+  state.soundChosen=true
+  state.sound=sound===state.sound&&playing&&state.volume?'none':sound
   if(state.sound==='none')stopSound()
   else{
     if(!state.volume)setVolume(lastVolume)
@@ -1189,6 +1200,7 @@ for(const btn of all('[data-sound]'))btn.onclick=()=>{
   }
   save()
 }
+for(const btn of all('[data-sound]'))btn.onclick=()=>selectSound(btn.dataset.sound)
 // Every mark is a minute boundary. The mark at twelve o'clock is the last one.
 const ticks=$('#ticks')
 function progress(remainingSeconds,minutes){
@@ -1238,6 +1250,8 @@ function updateTime(){
   }
 }
 function render(){
+  // Preselect only. Opening the page must not start a preview or interrupt a live timer.
+  if(!done.open)preselectSound()
   document.body.classList.toggle('active',isActive()||done.open)
   document.body.classList.toggle('rest',visibleMode()==='rest')
   for(const btn of all('[data-mode]'))btn.setAttribute('aria-pressed',btn.dataset.mode===visibleMode())
@@ -1252,6 +1266,7 @@ function render(){
   if(!state.end&&wakeLock){wakeLock.release();wakeLock=null}
 }
 function start(){
+  preselectSound()
   state.end=Date.now()+remaining()
   state.paused=0
   render();startSound();stayAwake()
@@ -1392,7 +1407,7 @@ if(installed){
 if(inChat)$('#installGuide').textContent='先点微信右上角「···」，选择在 Safari 中打开。然后点共享，选择「添加到主屏幕」。'
 $('#how').onclick=()=>info.showModal()
 const offline=$('#offline')
-const cacheKey='garden-iphone-2'
+const cacheKey='garden-iphone-3'
 const offlineFiles=['rain','wave','forest','piano','moonlight','chime'].map(name=>'./ios-'+name+'.mp3')
 function ready(){offline.textContent='已保存全部声音 ✓';offline.disabled=true}
 if('serviceWorker' in navigator&&'caches' in window){

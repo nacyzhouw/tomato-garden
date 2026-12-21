@@ -773,7 +773,7 @@ const soundscape=(()=>{
     if(mobile)return mobile.awake()
     return ctx?.state==='running'
   }
-  const defaultSound=/Android/i.test(navigator.userAgent)&&tracks.rain.startsWith('./')?'rain':null
+  const defaultSound=(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1))&&tracks.rain.startsWith('./')?'rain':null
   return {init,play,volume,ding,silence,native,awake,defaultSound}
 })()
 
