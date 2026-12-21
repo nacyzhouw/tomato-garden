@@ -1,4 +1,4 @@
-const version='garden-iphone-3'
+const version='garden-iphone-4'
 const base=new URL('./',self.location)
 const abs=file=>new URL(file,base).href
 const matchingPage=async response=>response?.ok&&(await response.clone().text()).includes("const cacheKey='"+version+"'")

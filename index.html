@@ -1390,7 +1390,10 @@ function start(){
   render();startSound();stayAwake()
 }
 function pause(){
-  state.paused=remaining()
+  if(!state.end)return
+  const left=remaining()
+  if(!left){finish();return}
+  state.paused=left
   state.end=0
   stopSound(true);render()
 }
@@ -1416,6 +1419,53 @@ function check(){
   if(state.end&&remaining()===0){finish();return true}
   return false
 }
+// Native Back can dismiss one layer without leaving the timer. A committed
+// document traversal, on the other hand, is already leaving the whole page.
+function pauseForExit(){
+  if(state.end)pause()
+  else if(state.preview||playing||playStatus!=='idle'){stopSound();save()}
+}
+window.gardenBack=()=>{
+  if(check())return true
+  const dialog=$('#fruitInfo[open]')||$('dialog[open]')
+  if(dialog){dialog.close('cancel');return true}
+  pauseForExit()
+  return false
+}
+function watchWebBack(){
+  // A tab switch, Home or screen lock is not Back. Do not pause on hidden.
+  let direction=null
+  window.navigation?.addEventListener('navigate',event=>{
+    const dest=event.destination
+    direction=event.navigationType==='traverse'?
+      (dest.index<window.navigation.currentEntry.index?'back':'forward'):event.navigationType
+    if(dest.sameDocument)direction=null
+  })
+  window.navigation?.addEventListener('navigateerror',()=>{direction=null})
+  window.addEventListener('pagehide',event=>{
+    if(direction==='back'||(direction===null&&event.persisted))pauseForExit()
+    direction=null
+  })
+  window.addEventListener('pageshow',()=>{direction=null})
+  // Standalone iPhones have no browser Back UI. Only accept a completed
+  // horizontal swipe starting next to the left edge, away from controls.
+  if(!navigator.standalone&&!matchMedia('(display-mode: standalone)').matches)return
+  let origin
+  document.addEventListener('touchstart',event=>{
+    const p=event.touches[0]
+    origin=event.touches.length===1&&p.clientX<=24&&!event.target.closest('button,input,a,select,textarea')?
+      {x:p.clientX,y:p.clientY,id:p.identifier}:null
+  },{passive:true})
+  document.addEventListener('touchcancel',()=>{origin=null})
+  document.addEventListener('touchend',event=>{
+    const start=origin,p=event.changedTouches[0]
+    origin=null
+    if(!start||!p||start.id!==p.identifier||event.touches.length)return
+    const dx=p.clientX-start.x
+    if(dx>=Math.max(68,innerWidth*.18)&&dx>2*Math.abs(p.clientY-start.y))window.gardenBack()
+  },{passive:true})
+}
+if(!soundscape.systemBack)watchWebBack()
 done.onclose=()=>{
   if(done.returnValue==='next')start()
   else{
