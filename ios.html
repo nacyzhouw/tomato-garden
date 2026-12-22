@@ -153,6 +153,9 @@ body:not(.active) .tracking{display:none}
 #how{height:34px;font-size:13px;padding:0 10px;border-radius:20px;background:#e4f4f9;color:#386883}
 #install{padding:25px 20px;max-height:90svh}#install p{font-size:14px;text-align:left;margin:.8em 0}
 #install #status{font-size:13px;text-align:center;color:#595751;min-height:1.4em;margin:10px 0}
+#install #updateRow{display:flex;align-items:center;justify-content:center;font-size:13px;color:#6c6152;margin-top:8px;gap:5px}
+#install #checkUpdate{color:#266785;background:none;min-width:0;height:36px;font-size:14px;padding:0 6px}
+#install #restoreAudio{display:block;margin:10px auto 0;font-size:14px;height:36px;padding:0 16px;color:#884316;background:#fff1d1}
 #install #tryBell{color:#306477;background:#e2f4fb;border-radius:20px;font-size:15px;padding:10px 22px}
 #install #offline{background:#d84434;color:white;display:flex;width:96%;margin:16px auto 8px}#install #offline:disabled{opacity:1;background:#e1f4de;color:#3b7444;box-shadow:none}
 #install .back{margin-top:10px;width:96%}
@@ -278,6 +281,11 @@ body:has(dialog[open]){overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){.orchard *{animation:none!important}}
 </style>
+<meta name="garden-shell" content="garden-iphone-6">
+<!-- Compatible legacy cache readers:
+const cacheKey='garden-iphone-3'
+const cacheKey='garden-iphone-4'
+-->
 <link rel="apple-touch-icon" href="garden-icon.png">
 <link rel="icon" href="garden-icon.png">
 <link rel="manifest" href="garden.webmanifest">
@@ -509,13 +517,15 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <p id="installGuide">用 Safari 打开此页，点「共享」→「添加到主屏幕」。如有「作为网页 App 打开」，请打开它。添加后，请从主屏幕打开并保存声音。</p>
 <p id="hint">小雨和结束铃声已内置。锁屏时请保持播放，系统暂停音频或关闭网页后可能听不到提示。</p>
 <button id="tryBell" type="button">试听结束铃声</button>
+<button id="restoreAudio" type="button" hidden>恢复小雨和结束铃声</button>
 <p id="status" role="status">检查离线声音…</p>
 <button id="offline" type="button" class="primary">保存全部声音 · 约 9 MB</button><button class="back">知道了</button>
+<div id="updateRow"><span>声音版 V6</span><button type="button" id="checkUpdate">检查更新</button></div>
 </form></dialog>
 <script>
 
 // The starter sounds are available inside the initial tap, even before the worker starts.
-const cacheKey='garden-iphone-5'
+const cacheKey='garden-iphone-6'
 const iosBank=(()=>{
   const meta={"chime":{"size":60000,"hash":"8b9ca98c8cae37be0ebdb9c9975b4af7c2d492add2abd71d05ea3e9e2db9529d"},"rain":{"size":1920000,"hash":"c8f22c3d1269301e36e844d7e0e44408594040e94bc33d72d81ece7092dba374"},"wave":{"size":1800000,"hash":"7189d502a2f385f020db90c036bbe06740b21c4318d2df04cf790072b071bd58"},"forest":{"size":1920000,"hash":"ee673b47b8600d4b1a30f06f78699bc3cedee8a72f308c0bdc74290c32b41bd8"},"piano":{"size":1680000,"hash":"190aaf0f98740d7e2ea6ab6daf8beac07c68fe68e6c98089768c139f9b469753"},"box":{"size":1920000,"hash":"ff11631005799249323752e2b567d778fe23c55fe9a8e40ae4946d06d9bf09bd"}}
   const embedded=data=>new Blob([Uint8Array.from(atob(data),ch=>ch.charCodeAt(0))],{type:'audio/mpeg'})
@@ -640,6 +650,9 @@ const soundscape=(()=>{
   }
   function init(){
     try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+    // Normal music and the bell already use an HTML media element.
+    // Only acquire a second audio context for the quiet timer's fallback.
+    if(state.sound!=='none'||!state.end||!state.bell||!state.volume)return
     try{
       if(!ringContext&&window.AudioContext)ringContext=new AudioContext()
       if(ringContext&&ringContext.state!=='running')ringContext.resume().catch(()=>{})
@@ -1593,6 +1606,8 @@ function updateHint(){
   const hint=$('#hint')
   hint.textContent=!state.volume?'当前已静音，请先点底部喇叭取消静音。':!state.bell?'结束铃声已关闭，可在设置里开启。':
     '已内置小雨和结束铃声。用侧键调音量，系统暂停音频或关闭网页后可能听不到提示。'
+  $('#restoreAudio').hidden=!focus()||!!(state.volume&&state.bell&&state.sound!=='none')
+  if(focus()&&state.volume&&state.bell&&state.sound==='none')hint.textContent='已选安静，专注期间没有背景音乐。'
   tryBell.disabled=!state.volume||!focus()
   tryBell.textContent=!focus()?'休息时保持安静':!state.volume?'当前已静音':'试听结束铃声'
 }
@@ -1609,7 +1624,8 @@ tryBell.onclick=()=>{
   testURL=URL.createObjectURL(iosBank.bell)
   const player=testPlayer=new Audio(testURL)
   player.onended=stopTest
-  tryBell.textContent='播放中 · 点此停止'
+  tryBell.textContent='正在准备铃声…'
+  player.onplaying=()=>{if(testPlayer===player)tryBell.textContent='播放中 · 点此停止'}
   player.play().catch(()=>{
     if(testPlayer!==player)return
     stopTest()
@@ -1617,6 +1633,21 @@ tryBell.onclick=()=>{
   })
 }
 info.addEventListener('close',stopTest)
+$('#restoreAudio').onclick=()=>{
+  if(!focus()||check())return
+  stopTest()
+  stopSound()
+  state.volume=state.volume||lastVolume||65
+  state.sound='rain'
+  state.soundChosen=true
+  state.bell=true
+  soundscape.volume(state.volume/100)
+  save()
+  showSound()
+  updateHint()
+  if(state.end)startSound()
+  else tryBell.click()
+}
 const storageOK='serviceWorker' in navigator&&'caches' in window
 const fraction=()=>savedSounds.size+' / '+iosBank.names.length
 function refreshOffline(){
@@ -1724,6 +1755,41 @@ offline.onclick=async()=>{
     offline.textContent='继续保存 · '+fraction()
     prepare()
   }
+}
+const checkUpdate=$('#checkUpdate')
+checkUpdate.hidden=!storageOK
+function workerVersion(worker){
+  return new Promise(resolve=>{
+    if(!worker)return resolve(null)
+    const channel=new MessageChannel()
+    const finish=v=>{clearTimeout(timer);channel.port1.close();resolve(v)}
+    const timer=setTimeout(()=>finish(null),1500)
+    channel.port1.onmessage=e=>finish(e.data)
+    try{worker.postMessage('garden-version',[channel.port2])}catch{finish(null)}
+  })
+}
+checkUpdate.onclick=async()=>{
+  checkUpdate.disabled=true
+  checkUpdate.textContent='检查中…'
+  let timer
+  try{
+    const update=async()=>{
+      const reg=await navigator.serviceWorker.getRegistration()
+      if(!reg)throw Error('unregistered')
+      await reg.update()
+      const limit=Date.now()+9000
+      while((reg.installing||reg.waiting||reg.active?.state==='activating')&&Date.now()<limit)
+        await new Promise(r=>setTimeout(r,200))
+      if(reg.installing||reg.waiting)throw Error('pending')
+      return workerVersion(reg.active)
+    }
+    const version=await Promise.race([update(),new Promise(resolve=>timer=setTimeout(()=>resolve(null),12500))])
+    if(!version)throw Error('offline')
+    if(version===cacheKey)checkUpdate.textContent='已是最新版'
+    else if(state.end||state.paused||busy||done.open)checkUpdate.textContent='结束后重新打开'
+    else location.reload()
+  }catch{checkUpdate.textContent='联网后重试'}
+  finally{clearTimeout(timer);checkUpdate.disabled=false}
 }
 prepare()
 $('#options').addEventListener('close',()=>{

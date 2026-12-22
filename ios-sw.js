@@ -1,13 +1,16 @@
-const version='garden-iphone-5'
+const version='garden-iphone-6'
 const base=new URL('./',self.location)
 const abs=file=>new URL(file,base).href
 const pageURL=abs('ios.html')
+self.addEventListener('message',e=>{
+  if(e.data==='garden-version')e.ports[0]?.postMessage(version)
+})
 const extras=['garden-icon.png','garden.webmanifest'].map(abs)
 const music=['rain','wave','piano','forest','moonlight'].flatMap(n=>['.mp3','.mp3.partial'].map(ext=>abs('ios-'+n+ext)))
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const c=await caches.open(version)
-  const page=await fetch(pageURL,{cache:'reload'})
-  if(!page.ok||!(await page.clone().text()).includes("const cacheKey='"+version+"'"))throw Error('Waiting for complete release')
+  const page=await fetch(pageURL+'?shell='+version,{cache:'no-store'})
+  if(!page.ok||!(await page.clone().text()).includes('<meta name="garden-shell" content="'+version+'">'))throw Error('Waiting for complete release')
   await c.put(pageURL,page)
   for(const name of (await caches.keys()).reverse()){
     if(!/^garden-iphone-\d+$/.test(name)||name===version)continue
@@ -31,7 +34,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
       if(r.ok)await c.put(path,r)
     }catch{}finally{clearTimeout(timer)}
   }))
-  for(const name of await caches.keys())if(/^garden-iphone-[1-4]$/.test(name))await caches.delete(name)
+  for(const name of await caches.keys())if(/^garden-iphone-[1-5]$/.test(name))await caches.delete(name)
 })()))
 // Keep startup independent of the network. Music is validated, resumed and cached
 // by the player, so there is no second writer or cached partial HTTP response.
