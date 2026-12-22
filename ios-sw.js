@@ -1,50 +1,54 @@
-const version='garden-iphone-4'
+const version='garden-iphone-5'
 const base=new URL('./',self.location)
 const abs=file=>new URL(file,base).href
-const matchingPage=async response=>response?.ok&&(await response.clone().text()).includes("const cacheKey='"+version+"'")
-const shell=['ios.html','garden-icon.png','garden.webmanifest']
-const music=['rain','wave','piano','forest','moonlight','chime'].map(n=>'ios-'+n+'.mp3')
-const files=new Set([...shell,...music].map(abs))
+const pageURL=abs('ios.html')
+const extras=['garden-icon.png','garden.webmanifest'].map(abs)
+const music=['rain','wave','piano','forest','moonlight'].flatMap(n=>['.mp3','.mp3.partial'].map(ext=>abs('ios-'+n+ext)))
 self.addEventListener('install',e=>e.waitUntil((async()=>{
-  const cache=await caches.open(version)
-  const old=await caches.keys()
-  await cache.addAll(shell.map(f=>new Request(abs(f),{cache:'reload'})))
-  const page=await cache.match(abs('ios.html'))
-  if(!await matchingPage(page))throw Error('Waiting for complete garden release')
-  for(const name of old){
-    if(name===version||!name.startsWith('garden-iphone-'))continue
+  const c=await caches.open(version)
+  const page=await fetch(pageURL,{cache:'reload'})
+  if(!page.ok||!(await page.clone().text()).includes("const cacheKey='"+version+"'"))throw Error('Waiting for complete release')
+  await c.put(pageURL,page)
+  for(const name of (await caches.keys()).reverse()){
+    if(!/^garden-iphone-\d+$/.test(name)||name===version)continue
     const prior=await caches.open(name)
     for(const path of music){
-      const hit=await prior.match(abs(path))
-      if(hit?.ok)await cache.put(abs(path),hit)
+      if(await c.match(path))continue
+      const hit=await prior.match(path)
+      if(hit?.status===200)await c.put(path,hit)
     }
   }
   await self.skipWaiting()
 })()))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  for(const name of await caches.keys())if(name.startsWith('garden-iphone-')&&name!==version)await caches.delete(name)
   await self.clients.claim()
+  const c=await caches.open(version)
+  // Optional install metadata can load in parallel without delaying first control.
+  await Promise.all(extras.map(async path=>{
+    const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),5000)
+    try{
+      const r=await fetch(path,{signal:ctl.signal})
+      if(r.ok)await c.put(path,r)
+    }catch{}finally{clearTimeout(timer)}
+  }))
+  for(const name of await caches.keys())if(/^garden-iphone-[1-4]$/.test(name))await caches.delete(name)
 })()))
+// Keep startup independent of the network. Music is validated, resumed and cached
+// by the player, so there is no second writer or cached partial HTTP response.
 self.addEventListener('fetch',e=>{
   const r=e.request,u=new URL(r.url)
   if(r.method!=='GET'||r.headers.has('range'))return
   u.search=''
-  if(!files.has(u.href))return
+  if(u.href!==pageURL&&!extras.includes(u.href))return
   e.respondWith((async()=>{
-    const c=await caches.open(version)
-    if(u.pathname.endsWith('/ios.html')){
-      try{
-        const live=await fetch(r,{cache:'no-cache'})
-        if(await matchingPage(live)){
-          await c.put(u.href,live.clone())
-          return live
-        }
-      }catch{}
-    }
-    const hit=await c.match(u.href)
-    if(hit)return hit
+    let c
+    try{
+      c=await caches.open(version)
+      const hit=await c.match(u.href)
+      if(hit)return hit
+    }catch{}
     const res=await fetch(r)
-    if(res.status===200)try{await c.put(u.href,res.clone())}catch{}
+    if(c&&res.status===200&&u.href!==pageURL)try{await c.put(u.href,res.clone())}catch{}
     return res
   })())
 })
