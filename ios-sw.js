@@ -1,4 +1,4 @@
-const version='garden-iphone-7'
+const version='garden-iphone-8'
 const base=new URL('./',self.location)
 const abs=file=>new URL(file,base).href
 const pageURL=abs('ios.html')
@@ -34,7 +34,7 @@ self.addEventListener('activate',e=>e.waitUntil((async()=>{
       if(r.ok)await c.put(path,r)
     }catch{}finally{clearTimeout(timer)}
   }))
-  for(const name of await caches.keys())if(/^garden-iphone-[1-6]$/.test(name))await caches.delete(name)
+  for(const name of await caches.keys())if(/^garden-iphone-[1-7]$/.test(name))await caches.delete(name)
 })()))
 // Keep startup independent of the network. Music is validated, resumed and cached
 // by the player, so there is no second writer or cached partial HTTP response.
