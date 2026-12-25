@@ -662,10 +662,11 @@ function mobilePlayer(trims,durations,context){
 
 // Each recording includes one second of cyclic padding on either side.
 
-const embeddedAndroid=/Android/i.test(navigator.userAgent)&&/MicroMessenger|WeChat|\bwv\b/i.test(navigator.userAgent)
+const embeddedAndroid=/Android|HarmonyOS/i.test(navigator.userAgent)
+const appleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent)||(/Mac/i.test(navigator.platform)&&navigator.maxTouchPoints>1)
 function embeddedPlayer(){
 // The starter sounds are available inside the initial tap, even before the worker starts.
-const cacheKey='garden-iphone-8'
+const cacheKey='garden-iphone-9'
 const iosBank=(()=>{
   const meta={"chime":{"size":60000,"hash":"8b9ca98c8cae37be0ebdb9c9975b4af7c2d492add2abd71d05ea3e9e2db9529d"},"rain":{"size":1920000,"hash":"c8f22c3d1269301e36e844d7e0e44408594040e94bc33d72d81ece7092dba374"},"wave":{"size":1800000,"hash":"7189d502a2f385f020db90c036bbe06740b21c4318d2df04cf790072b071bd58"},"forest":{"size":1920000,"hash":"ee673b47b8600d4b1a30f06f78699bc3cedee8a72f308c0bdc74290c32b41bd8"},"piano":{"size":1680000,"hash":"190aaf0f98740d7e2ea6ab6daf8beac07c68fe68e6c98089768c139f9b469753"},"box":{"size":1920000,"hash":"ff11631005799249323752e2b567d778fe23c55fe9a8e40ae4946d06d9bf09bd"}}
   const embedded=data=>new Blob([Uint8Array.from(atob(data),ch=>ch.charCodeAt(0))],{type:'audio/mpeg'})
@@ -818,11 +819,13 @@ function createSessionPlayer(iosBank,androidWeb=false){
     }catch{}
   }
   function volume(level){
+    if(androidWeb&&level&&!volumeLevel&&selection!=='none')unlock()
     volumeLevel=level
     cancelSwap?.()
     audio.muted=level===0
     if(androidWeb)audio.volume=level
-    if(gainNode)gainNode.gain.value=level
+    if(outputBus)outputBus.gain.value=level
+    if(!level)quietTicks=stalledTicks=0
     if(level&&short&&status==='playing')upgrade()
   }
   function release(a=audio){
@@ -835,7 +838,17 @@ function createSessionPlayer(iosBank,androidWeb=false){
   }
   function stopAlternate(){
     ++attempt
-    if(alternate){alternate.stop();alternate.disconnect();gainNode.disconnect()}
+    clearMeter()
+    recovering=failed=swapPending=false
+    if(previousSource){previousSource.stop();previousSource=null}
+    if(alternate){
+      const node=alternate,out=gainNode,bus=outputBus
+      // Keep the graph connected through WebKit's final render quantum.
+      bus.gain.value=0
+      node.onended=()=>{node.disconnect();out.disconnect();bus.disconnect()}
+      node.stop()
+    }else outputBus?.disconnect()
+    outputBus=null
     alternate=gainNode=null
   }
   function elapsed(){return alternate?context.currentTime-alternateStart:audio.currentTime}
@@ -865,7 +878,8 @@ function createSessionPlayer(iosBank,androidWeb=false){
     return {src:URL.createObjectURL(new Blob(parts,{type:'audio/mpeg'})),start,seconds:bed.size/stride*.024}
   }
   function upgrade(){
-    if(!short||cancelSwap||alternate||document.hidden||ending||!volumeLevel||!awake()||
+    if(alternate){upgradeAlternate();return}
+    if(recovering||failed||!short||cancelSwap||document.hidden||ending||!volumeLevel||!awake()||
        status!=='playing'||state.end!==deadline||(deadline&&remaining()<2500))return
     const track=iosBank.instant(selection)
     if(track.starter)return
@@ -938,6 +952,7 @@ function createSessionPlayer(iosBank,androidWeb=false){
       clear()
       next.onerror=old.onerror
       next.onended=old.onended
+      clearMeter()
       old.remove()
       audio=next
       startedAt=full.start;period=full.seconds;short=false
@@ -950,42 +965,170 @@ function createSessionPlayer(iosBank,androidWeb=false){
   }
   window.addEventListener('gardenfull',e=>{if(e.detail===selection)upgrade()})
   document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelSwap?.();else upgrade()})
-  // On Android WebViews the same button can explicitly unlock a second output
-  // path if the native decoder is rejected or its clock advances silently.
-  async function changeOutput(){
-    if(!androidWeb||selection==='none'||!focus())return
-    const name=selection,id=generation
-    if(alternate){stop(true);play(name);return}
-    const token=++attempt
+  // Inspect a copy of our own media stream. Do not reroute the primary player
+  // through Web Audio: some WebViews suspend that context even during a tap.
+  let meter,quietTicks=0,stalledTicks=0,sampleClock=-1,lastTime=-1
+  let recovering=false,failed=false,swapPending=false,previousSource
+  const tones=new Set()
+  function unlock(){
+    const Audio=window.AudioContext||window.webkitAudioContext
+    if(!Audio)return
     try{
-      const Audio=window.AudioContext||window.webkitAudioContext
-      if(!context)context=new Audio()
-      await Promise.race([context.resume(),new Promise((_,reject)=>setTimeout(reject,1400))])
+      if(!context||context.state==='closed')context=new Audio()
+      if(context.state!=='running')context.resume().catch(()=>{})
+    }catch{}
+  }
+  function clearMeter(){
+    if(meter){
+      meter.input?.disconnect()
+      meter.stream?.getTracks().forEach(t=>t.stop())
+      meter=null
+    }
+    quietTicks=stalledTicks=0
+    sampleClock=lastTime=-1
+  }
+  function attachMeter(){
+    if(!context||context.state!=='running'||meter||!audio.captureStream)return
+    let stream
+    try{
+      stream=audio.captureStream()
+      const track=stream.getAudioTracks()[0]
+      if(!track){stream.getTracks().forEach(t=>t.stop());return}
+      const input=context.createMediaStreamSource(stream)
+      const probe=context.createAnalyser()
+      probe.fftSize=4096
+      input.connect(probe)
+      meter={input,stream,track,probe,values:new Float32Array(probe.fftSize)}
+    }catch{stream?.getTracks().forEach(t=>t.stop())}
+  }
+  function silentSignal(){
+    if(!meter||context.state!=='running'||context.currentTime===sampleClock||
+       (meter.track&&(meter.track.readyState!=='live'||meter.track.muted)))return false
+    sampleClock=context.currentTime
+    try{
+      meter.probe.getFloatTimeDomainData(meter.values)
+      return !meter.values.some(v=>Math.abs(v)>.000002)
+    }catch{return false}
+  }
+  function canRecover(){
+    return !document.hidden&&!ending&&state.end===deadline&&selection!=='none'&&
+      state.sound===selection&&focus()&&!!volumeLevel&&!!state.volume&&(!deadline||remaining()>0)
+  }
+  function blocked(){
+    clearInterval(watch)
+    clearMeter()
+    cancelSwap?.()
+    stopAlternate()
+    audio.pause()
+    recovering=false
+    failed=true
+    report('retry')
+  }
+  function bounded(promise,ms){
+    let timer
+    return Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Audio timeout')),ms)})])
+      .finally(()=>clearTimeout(timer))
+  }
+  function loop(buffer,offset,level){
+    const source=context.createBufferSource(),gain=context.createGain()
+    source.buffer=buffer
+    source.loop=true
+    gain.gain.value=level
+    source.connect(gain).connect(outputBus)
+    source.start(0,offset%buffer.duration)
+    return {source,gain}
+  }
+  let outputBus
+  async function upgradeAlternate(){
+    if(!alternate||!short||swapPending||!canRecover()||iosBank.instant(selection).starter)return
+    const id=attempt,old=alternate
+    swapPending=true
+    try{
+      const track=iosBank.instant(selection)
+      const buffer=await bounded(context.decodeAudioData(await track.bed.arrayBuffer()),4500)
+      if(id!==attempt||old!==alternate||!canRecover())return
+      const offset=(startedAt+elapsed())%period,now=context.currentTime
+      const next=loop(buffer,offset,0),out=gainNode
+      next.gain.gain.linearRampToValueAtTime(1,now+.22)
+      out.gain.setValueAtTime(1,now)
+      out.gain.linearRampToValueAtTime(0,now+.22)
+      previousSource=old
+      old.onended=()=>{old.disconnect();out.disconnect();if(previousSource===old)previousSource=null}
+      old.stop(now+.23)
+      alternate=next.source;gainNode=next.gain
+      alternateStart=now;startedAt=offset;period=buffer.duration
+      short=false
+    }catch{}finally{if(id===attempt)swapPending=false}
+  }
+  async function recover(){
+    if(!canRecover()||recovering||failed)return
+    if(alternate){blocked();return}
+    recovering=true
+    const token=++attempt,name=selection
+    cancelSwap?.()
+    clearMeter()
+    report('loading')
+    unlock()
+    try{
+      if(!context)throw Error('Web Audio unavailable')
+      if(context.state!=='running')await bounded(context.resume(),1200)
+      if(context.state!=='running')throw Error('Web Audio suspended')
       const track=iosBank.instant(name)
-      const buffer=await context.decodeAudioData(await track.bed.arrayBuffer())
-      if(generation!==id||attempt!==token||state.end!==deadline)return
-      if(context.state!=='running')throw Error()
-      const source=context.createBufferSource(),gain=context.createGain()
-      source.buffer=buffer;source.loop=true
-      gain.gain.value=volumeLevel
-      source.connect(gain).connect(context.destination)
-      startedAt=(startedAt+audio.currentTime)%buffer.duration
-      period=buffer.duration
-      source.start(0,startedAt)
-      cancelSwap?.()
-      alternateStart=context.currentTime;alternate=source;gainNode=gain
-      clearInterval(watch)
+      const buffer=await bounded(context.decodeAudioData(await track.bed.arrayBuffer()),3500)
+      if(token!==attempt)return
+      if(!canRecover()){
+        recovering=false
+        if(!document.hidden&&volumeLevel)report('idle')
+        return
+      }
+      const offset=(startedAt+audio.currentTime)%period
+      outputBus=context.createGain()
+      outputBus.gain.value=volumeLevel
+      const probe=context.createAnalyser()
+      probe.fftSize=4096
+      outputBus.connect(probe)
+      probe.connect(context.destination)
+      meter={probe,values:new Float32Array(probe.fftSize)}
+      const next=loop(buffer,offset,1)
+      alternate=next.source;gainNode=next.gain
+      period=buffer.duration;startedAt=offset;alternateStart=context.currentTime
+      short=track.starter
       release()
       tail=false
-      init()
-      report('playing')
+      ringContext=context
+      recovering=false
+      upgradeAlternate()
     }catch{
-      if(id===generation&&token===attempt&&!awake()){stop(true);play(name)}
+      if(token===attempt)blocked()
     }
   }
+  function monitor(){
+    if(recovering||failed||!canRecover()||cancelSwap){
+      quietTicks=stalledTicks=0
+      if(!volumeLevel&&awake()&&status!=='playing')report('playing')
+      return
+    }
+    const time=elapsed(),moving=awake()&&time!==lastTime&&time>0
+    lastTime=time
+    if(!moving){
+      quietTicks=0
+      if(++stalledTicks>=9)recover()
+      return
+    }
+    stalledTicks=0
+    if(!alternate)attachMeter()
+    if(silentSignal()){
+      if(++quietTicks>=10)recover()
+      return
+    }
+    quietTicks=0
+    if(status!=='playing'){report('playing');upgrade()}
+  }
+
   function play(name,keep=false){
     if(name==='none'){stop(keep);return}
-    if(selection===name&&deadline===state.end&&hasBell===state.bell&&(status==='loading'||awake()))return
+    if(!failed&&selection===name&&deadline===state.end&&hasBell===state.bell&&
+       (awake()||status==='loading'&&!navigator.userActivation?.isActive))return
     if(selection!=='none')position=selection===name?(startedAt+elapsed())%period:0
     const id=++generation
     ending=false
@@ -993,19 +1136,18 @@ function createSessionPlayer(iosBank,androidWeb=false){
     cancelSwap?.()
     stopAlternate()
     const fail=()=>{
-      if(generation!==id)return
-      cancelSwap?.()
-      clearInterval(watch)
-      audio.pause()
-      report('retry')
+      if(generation!==id||alternate||ending||recovering||failed)return
+      if(canRecover())recover()
     }
     init()
+    if(androidWeb&&state.volume)unlock()
     selection=name
     deadline=state.end
     hasBell=state.bell
     tail=false
     report('loading')
     if(deadline&&remaining()<=0){check();return}
+    watch=setInterval(monitor,200)
     try{
       const track=iosBank.instant(name)
       const first=resource(track,position,remaining())
@@ -1018,22 +1160,16 @@ function createSessionPlayer(iosBank,androidWeb=false){
       audio.onerror=fail
       audio.onended=()=>{
         if(ending){ending=false;release();return}
-        if(generation===id){clearInterval(watch);report('idle');check()}
+        if(generation!==id)return
+        // An early 'ended' event is a decoder failure, not a finished timer.
+        if(!deadline||remaining()>250){fail();return}
+        clearInterval(watch);report('idle');check()
       }
       if(navigator.mediaSession&&window.MediaMetadata){
         try{navigator.mediaSession.metadata=new MediaMetadata({title:names[name],artist:'小番茄钟',artwork:[{src:new URL('garden-icon.png',location.href).href,sizes:'512x512',type:'image/png'}]})}catch{}
       }
       volume(state.volume/100)
       audio.play()?.catch(fail)
-      let last=performance.now(),time=0
-      watch=setInterval(()=>{
-        if(generation!==id)return
-        if(!audio.paused&&audio.currentTime!==time&&audio.readyState>=2){
-          time=audio.currentTime;last=performance.now()
-          if(status!=='playing'){report('playing');upgrade()}
-        }else if(document.hidden)last=performance.now()
-        else if(performance.now()-last>5000)fail()
-      },250)
       if(short&&navigator.onLine!==false)get(name).catch(()=>{})
     }catch{fail()}
   }
@@ -1078,17 +1214,18 @@ function createSessionPlayer(iosBank,androidWeb=false){
       bus.gain.linearRampToValueAtTime(.095,at+.025)
       bus.gain.exponentialRampToValueAtTime(.00001,at+1.65)
       osc.connect(bus).connect(ctx.destination)
+      tones.add(osc)
+      osc.onended=()=>{tones.delete(osc);osc.disconnect();bus.disconnect()}
       osc.start(at);osc.stop(at+1.66)
     })
   }
-  function silence(){ending=false;stop()}
-  return {native:true,defaultSound:'rain',play,stop,volume,init,awake,ding,silence,get,
-    changeOutput:androidWeb?changeOutput:null}
+  function silence(){ending=false;stop();for(const osc of tones)osc.stop()}
+  return {native:true,defaultSound:'rain',play,stop,volume,init,awake,ding,silence,get}
 }
 
-return createSessionPlayer(iosBank,true)
+return createSessionPlayer(iosBank,embeddedAndroid)
 }
-const soundscape=embeddedAndroid?embeddedPlayer():(()=>{
+const soundscape=embeddedAndroid||appleMobile?embeddedPlayer():(()=>{
   const duration={rain:96,forest:96,wave:90,box:96,piano:84}
   // Per-track trims from integrated loudness measurements.
   const trim={rain:.87,forest:1.31,wave:.86,box:.58,piano:.67}
@@ -1682,10 +1819,6 @@ window.addEventListener('soundstate',event=>{
   showSound()
 })
 $('#song').onclick=()=>{
-  if(soundscape.changeOutput&&focus()&&state.sound!=='none'&&state.volume&&(playing||playStatus==='retry')){
-    soundscape.changeOutput()
-    return
-  }
   if(needsDefault()&&state.end){selectSound(soundscape.defaultSound);return}
   if(focus()&&['slow','retry'].includes(playStatus))startSound()
 }
@@ -1713,16 +1846,14 @@ function showSound(){
   const hint=offerSound?'点一下开启小雨声':
     focus()&&!isActive()&&!state.soundChosen&&state.volume&&state.sound===soundscape.defaultSound?'开始专注时播放小雨声':''
   song.textContent=silent?'休息时自动静音':notice[playStatus]||(playing?titles[state.sound]||'':hint)
-  const switchable=soundscape.changeOutput&&!silent&&state.volume&&playing&&state.sound!=='none'
-  if(switchable)song.textContent='听不到？点此切换播放方式'
   song.hidden=!song.textContent
-  song.disabled=!canRetry&&!offerSound&&!switchable
+  song.disabled=!canRetry&&!offerSound
 
   for(const btn of all('[data-sound]')){
     btn.disabled=silent
     const selected=btn.dataset.sound===(silent?'none':state.sound)
     btn.setAttribute('aria-pressed',selected)
-    if(btn.dataset.sound!=='none')btn.title=silent?'休息时自动静音':selected&&playing?(soundscape.changeOutput?'切换播放方式':'停止播放'):'播放'+btn.textContent.trim()
+    if(btn.dataset.sound!=='none')btn.title=silent?'休息时自动静音':selected&&playing?'停止播放':'播放'+btn.textContent.trim()
   }
   $('#mute').disabled=$('#volume').disabled=silent
   const volume=silent?0:state.volume
@@ -1741,10 +1872,6 @@ function setVolume(v){
 $('#volume').oninput=e=>setVolume(Number(e.target.value))
 $('#mute').onclick=()=>setVolume(state.volume?0:lastVolume)
 function selectSound(sound){
-  if(soundscape.changeOutput&&sound===state.sound&&sound!=='none'&&state.volume&&(playing||playStatus==='retry')){
-    soundscape.changeOutput()
-    return
-  }
   restoring=false
   state.soundChosen=true
   state.sound=sound===state.sound&&playing&&state.volume?'none':sound
@@ -1967,7 +2094,9 @@ setInterval(()=>{
 },100)
 function restoreSound(){
   if(document.hidden||done.open||check()||!focus()||state.paused||!state.volume||state.sound==='none')return
-  if(!state.end&&state.preview===false)return
+  // Old records without a preview field only store the selected sound.
+  // Don't consume the user's first tap with an unsolicited autoplay attempt.
+  if(!state.end&&state.preview!==true)return
   if(playing&&soundscape.awake())return
   restoring=true
   if(!soundscape.native&&!soundscape.awake()){
