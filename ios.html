@@ -280,8 +280,36 @@ body:has(dialog[open]){overflow:hidden}
  #detail{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){.orchard *{animation:none!important}}
+#familyBtn{width:auto;max-width:9em;gap:4px;padding:0 12px;font-size:15px;white-space:nowrap}#familyBtn span{overflow:hidden;text-overflow:ellipsis}#familyBtn svg{width:19px}
+#familyBtn.pending::after{content:'';background:#e4812d;width:7px;height:7px;border-radius:50%}
+#family{width:min(410px,95vw);max-height:93vh;max-height:93svh;overscroll-behavior:contain;padding:20px 17px 22px;background:linear-gradient(#ffedca,#fffcf6 148px);text-align:left}
+#family .topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+#family .topline h2{margin:0;font-size:21px}#family button{font-size:15px;border-radius:17px;min-width:0;margin:0;padding:0 12px;height:43px;background:#f6ecd9;box-shadow:none}
+#family #familyClose{font-size:22px;border-radius:50%;width:36px;height:36px;background:#fffc}
+#family .wide{width:100%;margin-top:10px}
+#family .main{background:#37885c;color:white}
+#family p{font-size:13px;color:#715942;margin:9px 0;line-height:1.55}
+#family .hero{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:700}
+#family .hero svg{width:48px}#family .kids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+#family .kid{display:flex;flex-direction:column;background:white;border:2px solid #eee5d2;height:109px;gap:5px;padding:5px}
+#family .kid[aria-pressed=true]{border-color:#f48958;background:#fff3e9}#family small{font-weight:500;color:#7f694f;font-size:12px}
+#family .avatar{font-size:31px;line-height:1.25}#family .strip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding-top:10px}
+#family .strip button{flex:auto;font-size:14px}
+#family .sheet{margin-top:12px;background:white;border-radius:17px;padding:12px 14px}
+#family .meta{display:flex;align-items:center;justify-content:space-between;font-size:15px}
+#family #syncStatus{font-weight:600;color:#337452}
+#family input[type=text]{background:white;width:100%;padding:12px;border-radius:14px;border:1px solid #e1d7cd;cursor:text}
+#family .faces button{font-size:24px;border:2px solid transparent}
+#family .faces [aria-pressed=true]{border-color:#f48958}
+#family iframe{width:100%;height:min(600px,68vh);display:block;border:none;border-radius:15px;background:#fffcf5}
+#family .danger{color:#ad3b27;background:#ffe9df}#family .device{display:flex;align-items:center;gap:7px;padding:8px 0;justify-content:space-between}
+#family #famNote{color:#a33e26}#family [disabled]{cursor:default}#family details{font-size:14px;margin-top:13px}
+@media(max-width:620px){header h1{font-size:0!important;gap:0;letter-spacing:0}header h1 svg{width:38px}#familyBtn{max-width:7em;padding:0 9px;font-size:14px}#familyBtn svg{width:16px}#fullscreen{display:none}}
+@media(max-width:380px){#familyBtn{max-width:6.6em}header h1 svg{width:31px}#familyBtn svg{display:none}}
+@media(orientation:landscape) and (max-height:490px){#familyBtn{font-size:13px}#family{padding-top:10px}}
+#family svg.avatar{width:49px;height:49px;background:#ffe9db;border-radius:50%}#family svg.av1{background:#def1f5}#family svg.av2{background:#f9edd2}#family svg.av3{background:#e8e4fc}#family .faces svg.avatar{width:32px;height:32px}#family .faces button{padding:0 4px;min-width:32px}#family .faces .avatar{font-size:24px}#family .kids{align-items:center}#family .kid{height:124px}
 </style>
-<meta name="garden-shell" content="garden-iphone-9">
+<meta name="garden-shell" content="garden-iphone-10">
 <!-- Compatible legacy cache readers:
 const cacheKey='garden-iphone-3'
 const cacheKey='garden-iphone-4'
@@ -425,7 +453,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 </defs></svg>
 <header>
  <h1><svg viewBox="0 0 200 176" aria-hidden="true"><use href="#tomato"/></svg>小番茄钟</h1>
- <button id="settings" aria-label="设置" title="设置"><svg class="line" viewBox="0 0 24 24"><path d="M10 2H14L15 4.5 17 5.6 19.5 5.3 21.8 9 20 11V13L21.8 15 19.5 18.7 17 18.4 15 19.5 14 22H10L9 19.5 7 18.4 4.5 18.7 2.2 15 4 13V11L2.2 9 4.5 5.3 7 5.6 9 4.5Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
+ <button id="familyBtn" aria-label="家庭账号"><svg class="line" viewBox="0 0 24 24"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/></svg><span>家庭</span></button><button id="settings" aria-label="设置" title="设置"><svg class="line" viewBox="0 0 24 24"><path d="M10 2H14L15 4.5 17 5.6 19.5 5.3 21.8 9 20 11V13L21.8 15 19.5 18.7 17 18.4 15 19.5 14 22H10L9 19.5 7 18.4 4.5 18.7 2.2 15 4 13V11L2.2 9 4.5 5.3 7 5.6 9 4.5Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
  <button id="fullscreen" aria-label="全屏" title="全屏"><svg class="line" viewBox="0 0 24 24"><use href="#expand"/></svg></button>
  <button id="gardenBtn" aria-label="我的番茄园" aria-haspopup="dialog"><svg viewBox="0 0 200 176"><use href="#tomato"/></svg>番茄园 <b id="count">0</b><span>›</span></button>
 </header>
@@ -475,7 +503,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <div class="volume"><button id="mute" aria-label="静音"><svg class="line" viewBox="0 0 24 24"><use href="#loud"/></svg></button><input id="volume" aria-label="音量" type="range" min="0" max="100" value="40"><span>用侧键调音量</span><button id="how" type="button">安装与离线</button></div>
 </section>
 </main>
-<dialog id="options"><form method="dialog">
+<dialog id="family" class="orchard" aria-label="家庭账号"><div class="topline"><h2>家庭账号</h2><button type="button" id="familyClose" aria-label="关闭家庭面板">×</button></div><div id="familyBody"></div></dialog><dialog id="options"><form method="dialog">
 <button class="close" type="button" aria-label="关闭">×</button>
 <h2>番茄钟设置</h2>
 <label>专注时长<span><input id="workMins" type="number" inputmode="numeric" min="1" max="60" required> 分钟</span></label>
@@ -520,12 +548,12 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 <button id="restoreAudio" type="button" hidden>恢复小雨和结束铃声</button>
 <p id="status" role="status">检查完整音轨…</p>
 <button id="offline" type="button" class="primary">保存完整音轨 · 约 9 MB</button><button class="back">知道了</button>
-<div id="updateRow"><span>声音版 V9</span><button type="button" id="checkUpdate">检查更新</button></div>
+<div id="updateRow"><span>声音版 V10</span><button type="button" id="checkUpdate">检查更新</button></div>
 </form></dialog>
 <script>
 
 // The starter sounds are available inside the initial tap, even before the worker starts.
-const cacheKey='garden-iphone-9'
+const cacheKey='garden-iphone-10'
 const iosBank=(()=>{
   const meta={"chime":{"size":60000,"hash":"8b9ca98c8cae37be0ebdb9c9975b4af7c2d492add2abd71d05ea3e9e2db9529d"},"rain":{"size":1920000,"hash":"c8f22c3d1269301e36e844d7e0e44408594040e94bc33d72d81ece7092dba374"},"wave":{"size":1800000,"hash":"7189d502a2f385f020db90c036bbe06740b21c4318d2df04cf790072b071bd58"},"forest":{"size":1920000,"hash":"ee673b47b8600d4b1a30f06f78699bc3cedee8a72f308c0bdc74290c32b41bd8"},"piano":{"size":1680000,"hash":"190aaf0f98740d7e2ea6ab6daf8beac07c68fe68e6c98089768c139f9b469753"},"box":{"size":1920000,"hash":"ff11631005799249323752e2b567d778fe23c55fe9a8e40ae4946d06d9bf09bd"}}
   const embedded=data=>new Blob([Uint8Array.from(atob(data),ch=>ch.charCodeAt(0))],{type:'audio/mpeg'})
@@ -693,7 +721,8 @@ function createSessionPlayer(iosBank,androidWeb=false){
     const src=a.src
     a.removeAttribute('src')
     a.load()
-    if(src.startsWith('blob:'))URL.revokeObjectURL(src)
+    // WebKit can finish a pending range read after load() detaches the source.
+    if(src.startsWith('blob:'))setTimeout(()=>URL.revokeObjectURL(src),1500)
   }
   function stopAlternate(){
     ++attempt
@@ -1511,7 +1540,7 @@ const outlines=[
 const paths=[0,65,155,220].map(x=>svgElement($('#digits'),'path',{transform:'translate('+x+' 0)',stroke:'currentColor',fill:'none','stroke-width':14,'stroke-linecap':'round','stroke-linejoin':'round'}))
 for(const cy of [31,61])svgElement($('#digits'),'circle',{cx:142,cy,r:7.5,fill:'currentColor'})
 
-const key='garden-timer-v1'
+let key='garden-timer-v1';try{const m=JSON.parse(localStorage.getItem('tomato-home-v1'));if(m?.account)key='garden-timer-'+m.account}catch{}
 function read(){try{return JSON.parse(localStorage.getItem(key))||{}}catch{return {}}}
 const state=Object.assign({focus:15,rest:5,mode:'focus',bell:true,volume:soundscape.native?65:40,sound:'none',end:0,paused:0,stars:{}},read())
 const save=()=>{try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
@@ -1691,6 +1720,7 @@ function render(){
 }
 function start(){
   preselectSound()
+  if(!state.paused)familyAccount.started()
   state.end=Date.now()+remaining()
   state.paused=0
   render();startSound();stayAwake()
@@ -1713,7 +1743,7 @@ const orchard=setupGarden()
 let calendarDay=day()
 function finish(){
   const worked=focus(), late=Date.now()-state.end
-  if(worked)orchard.reward(state.end,state.focus)
+  if(worked){orchard.reward(state.end,state.focus);familyAccount.reward(state.end,state.focus)}
   for(const el of all('dialog[open]'))el.close('cancel')
   done.dataset.phase=state.mode
   if(worked&&state.bell&&late<60000)soundscape.ding()
@@ -1868,6 +1898,402 @@ window.addEventListener('storage',event=>{
     render()
   }
 })
+// Account documents are merged by stable profile and harvest IDs. Credentials live
+// in IndexedDB, separately from the timer. The guest timer keeps its original key.
+function createFamily(api){
+ const slot='tomato-home-v1',faces=['🐰','🐻','🐥','🐱','🐼','🦊']
+function avatar(k){
+ const fill=['#fffdf9','#d89356','#ffcd5f','#f5a56a'][k]
+ const ears=['<g transform="rotate(-12 32 38)"><rect x="22" y="4" width="20" height="44" rx="10" fill="#fffdf9"/><rect x="28" y="10" width="9" height="30" rx="5" fill="#ffb6a8"/></g>','<circle cx="21" cy="35" r="15" fill="#d89356"/><circle cx="21" cy="35" r="8" fill="#f7be7f"/>','<path d="M50 32Q24 3 50 19Q55 4 58 18L53 33" fill="#f6b540"/>','<path d="M15 49L13 19Q13 11 21 16L45 32Z" fill="#f5a56a"/><path d="M20 39L19 23L32 30Z" fill="#ffdbba"/>'][k]
+ return '<svg class="avatar av'+k+'" aria-hidden="true" viewBox="0 0 100 100">'+ears+(k===2?'':'<g transform="translate(100 0) scale(-1 1)">'+ears+'</g>')+
+ '<path d="M24 100Q26 73 50 74Q74 73 76 100" fill="'+['#ee9073','#58aaba','#f8ab42','#93b779'][k]+'"/><path d="M10 60C10 40 26 25 50 25S90 40 90 60Q94 85 50 86Q6 85 10 60" fill="'+fill+'"/>'+
+ (k===1?'<ellipse cx="50" cy="67" rx="15" ry="12" fill="#ffe8c4"/>':k===3?'<path d="M42 26l2 11m6-12v10m8-9-2 10" stroke="#da7841" stroke-width="4" stroke-linecap="round"/>':'')+
+ '<g fill="#51352d"><ellipse cx="33" cy="55" rx="3.7" ry="5"/><ellipse cx="67" cy="55" rx="3.7" ry="5"/></g><g fill="white"><circle cx="32" cy="53" r="1.4"/><circle cx="66" cy="53" r="1.4"/></g><g fill="#ff9784" opacity=".83"><ellipse cx="25" cy="65" rx="7" ry="4"/><ellipse cx="75" cy="65" rx="7" ry="4"/></g>'+
+ (k===2?'<ellipse cx="50" cy="63" rx="9" ry="5" fill="#e58938"/>':'<path d="M46 60Q50 58 54 60Q50 68 46 60" fill="#5b3527"/><path d="M44 66q3 5 6-1 3 6 6 1" fill="none" stroke="#57312a" stroke-width="2" stroke-linecap="round"/>')+'</svg>'
+}
+ const portrait=k=>k<4?avatar(k):'<span class="avatar">'+faces[k]+'</span>'
+ const dialog=$('#family'),panel=$('#familyBody'),trigger=$('#familyBtn')
+ const load=()=>{try{return JSON.parse(localStorage.getItem(slot))}catch{return null}}
+ let model=load(),grant=null,work=null,last='',formMode='',generation=0,closing=false
+ const uuid=()=>crypto.randomUUID()
+ const session=()=>model?.device
+ const live=m=>model===m&&load()?.device===m?.device
+ const platform=window.GardenHost?'android':(/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1))?'ios':/Android/.test(navigator.userAgent)?'android':'web'
+ const status=msg=>{last=msg;const s=$('#syncStatus');if(s)s.textContent=msg}
+ const error=msg=>{const s=$('#famNote');if(s)s.textContent=msg;status(msg)}
+ const safeName=name=>typeof name==='string'&&/^[\p{L}\p{N}]{1,5}$/u.test(name)
+ const byId=(d,id)=>d.kids.find(k=>k.id===id)
+ const profile=()=>model&&byId(model.doc,model.child)
+ const fresh=(name,pic=0)=>({id:uuid(),name,pic})
+ function storage(value){
+  return new Promise((resolve,reject)=>{
+   const req=indexedDB.open('tomato-private-v1',1)
+   req.onupgradeneeded=()=>req.result.createObjectStore('session')
+   req.onerror=()=>reject(req.error)
+   req.onsuccess=()=>{
+    const db=req.result,tx=db.transaction('session',value===undefined?'readonly':'readwrite'),store=tx.objectStore('session')
+    const op=value===undefined?store.get('current'):value===null?store.delete('current'):store.put(value,'current')
+    tx.oncomplete=()=>{db.close();resolve(op.result)}
+    tx.onabort=()=>{db.close();reject(tx.error)}
+   }
+  })
+ }
+ function persist(){
+  if(!model||load()?.device!==session())return
+  try{localStorage.setItem(slot,JSON.stringify(model))}catch{error('本机存储不足，请先释放空间并同步。')}
+  trigger.classList.toggle('pending',!!model.dirty)
+ }
+ function modify(){
+  generation++;model.dirty=true;persist()
+ }
+ const idValid=id=>typeof id==='string'&&/^[0-9a-f-]{36}$/.test(id)
+ function validate(doc){
+  if(!Array.isArray(doc.kids)||!Array.isArray(doc.events)||!doc.kids.length||
+    doc.kids.some(k=>!idValid(k.id)||!safeName(k.name)||!Number.isInteger(k.pic)||!faces[k.pic])||
+    doc.events.some(e=>!idValid(e.child)||typeof e.id!=='string'||!Number.isSafeInteger(e.end)||e.end<0||e.end>8640000000000000||!Number.isInteger(e.min)||e.min<0||e.min>60))throw Error('家庭记录格式异常，未覆盖本机数据')
+  return doc
+ }
+ const union=(a,b)=>Array.from(new Map(a.concat(b).map(x=>[x.id,x])).values())
+ function merge(a,b){
+  const profiles=new Map(a.kids.map(p=>[p.id,p]))
+  for(const kid of b.kids)if(!profiles.has(kid.id)||(kid.ts||0)>(profiles.get(kid.id).ts||0))profiles.set(kid.id,kid)
+  return {kids:[...profiles.values()],events:union(a.events,b.events).sort((x,y)=>x.end-y.end)}
+ }
+ const empty=()=>({kids:[],events:[]})
+ function derive(){
+  if(!model)return
+  const stars={},harvests={}
+  for(const e of model.doc.events){
+   if(e.child!==model.child)continue
+   const which=day(e.end)
+   stars[which]=(stars[which]||0)+1
+   if(e.min)(harvests[which]??=[]).push([e.end,e.min])
+  }
+  state.stars=stars;state.harvests=harvests
+ }
+ function paint(){
+  const p=profile()
+  $('#familyBtn span').textContent=p?faces[p.pic]+' '+p.name:'家庭'
+  trigger.classList.toggle('pending',!!model?.dirty)
+  $('.garden-head h2').textContent=p?p.name+'的番茄园':'我的番茄园'
+  $('#count').textContent=state.stars[day()]||0
+  orchard.refresh()
+ }
+ function update(){
+  derive();paint();save()
+  if(dialog.open&&formMode==='home')display()
+ }
+ function guestEvents(p,source=state){
+  const events=[]
+  for(const [name,total] of Object.entries(source.stars||{})){
+   const entries=source.harvests?.[name]||[]
+   for(const [end,min] of entries)events.push({id:p.id+'-old-'+end,child:p.id,end,min})
+   const end=new Date(name+' 12:00:00').getTime()
+   if(Number.isFinite(end))for(let i=entries.length;i<total;i++)events.push({id:p.id+'-legacy-'+end+'-'+i,child:p.id,end,min:0})
+  }
+  return events
+ }
+ function binary(array){
+  let str=''
+  for(let i=0;i<array.length;i+=8192)str+=String.fromCharCode(...array.subarray(i,i+8192))
+  return btoa(str)
+ }
+ async function encode(doc,key){
+  const iv=crypto.getRandomValues(new Uint8Array(12))
+  const value=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(doc)))
+  return binary(new Uint8Array([...iv,...new Uint8Array(value)]))
+ }
+ async function decode(blob,key){
+  if(!blob)return empty()
+  const data=Uint8Array.from(atob(blob),x=>x.charCodeAt(0))
+  const bytes=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12))
+  return validate(JSON.parse(new TextDecoder().decode(bytes)))
+ }
+ async function post(path,body={},g=grant){
+  if(!g)throw Error('登录已过期，请重新登录')
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000)
+  try{
+   const r=await fetch(api+'/'+path,{method:'POST',signal:ctl.signal,redirect:'error',credentials:'omit',headers:{Authorization:'Bearer '+g.token,'Content-Type':'application/json'},body:JSON.stringify(body)})
+   if(!r.ok){
+    const e=Error(({401:'登录已过期或设备已退出',413:'家庭记录过大，未覆盖原记录',403:'请检查授权或密码',429:'请稍后重试'})[r.status]||'服务暂时不可用，稍后会重试')
+    e.code=r.status;throw e
+   }
+   return await r.json()
+  }finally{clearTimeout(timer)}
+ }
+ function offline(e){return !navigator.onLine||e.name==='AbortError'||e.name==='TypeError'?'连接中断，本机记录已保留，联网后重试':e.message}
+ async function measure(m,ok){
+  if(!m.opt||!m.queue.length||!live(m))return
+  m.queue=m.queue.filter(e=>e.day>=today()-35)
+  const rows=m.queue.slice(0,20)
+  if(!rows.length)return
+  try{
+   const tag='garden-install-'+m.account
+   let installation=localStorage.getItem(tag)
+   if(!idValid(installation)){installation=uuid();localStorage.setItem(tag,installation)}
+   await post('measure',{installation,rows:rows.map(e=>({...e,synced:ok&&e.minutes>0}))})
+   if(live(m)){m.queue=m.queue.filter(e=>!rows.includes(e)||(!ok&&e.minutes));persist()}
+  }catch{}
+ }
+ async function run(m){
+  const g=grant
+  if(!g||!live(m))return
+  if(!navigator.onLine){status('离线 · 已保存在本机');return}
+  status('正在同步…')
+  try{
+   for(let i=0;i<5;i++){
+    const v=generation,rev=m.rev,blob=m.dirty?await encode(m.doc,g.key):undefined
+    if(!live(m))return
+    const r=await post('sync',{rev,blob},g)
+    if(!live(m))return
+    const changed=r.rev!==rev
+    if(r.blob){
+     const remote=await decode(r.blob,g.key)
+     if(!live(m))return
+     m.doc=merge(remote,m.doc)
+    }
+    m.rev=r.rev;m.opt=r.opt
+    if(!m.opt){m.queue=[];m.active=null}
+    if(blob&&!r.conflict&&generation===v)m.dirty=false
+    if(changed||blob){persist();update()}else persist()
+    if(!m.dirty){status('已同步');await measure(m,true);return}
+   }
+   status('有新记录，将继续合并')
+  }catch(e){
+   if(!live(m))return
+   if(e.code===401){await detach(true);return}
+   status(offline(e));await measure(m,false)
+  }
+ }
+ function sync(){
+  if(!model||!grant||closing)return Promise.resolve()
+  if(work)return work
+  const initial=model,start=generation
+  work=run(model).finally(()=>{
+   work=null
+   if(model&&(initial!==model||(model.dirty&&start!==generation)))void sync()
+  })
+  return work
+ }
+ function enqueue(e){
+  model.queue=model.queue.filter(r=>r.id!==e.id);model.queue.push({...e})
+ }
+ const today=()=>Math.floor((Date.now()+28800000)/86400000)
+ function started(){
+  if(!model||!focus()||!model.opt)return
+  model.active={id:uuid(),child:model.child,day:today(),minutes:0,sound:state.sound,failed:false}
+  enqueue(model.active);persist();void sync()
+ }
+ function failure(){
+  if(!model?.opt||!model.active||!state.end||!focus())return
+  model.active.failed=true;enqueue(model.active);persist()
+ }
+ window.addEventListener('sounderror',failure)
+ window.addEventListener('soundstate',e=>{if(e.detail==='retry')failure()})
+ function reward(end,min){
+  if(!model||!live(model))return
+  const id=model.child+'-'+model.device+'-'+end
+  if(!model.doc.events.some(e=>e.id===id))model.doc.events.push({id,child:model.child,end,min})
+  if(model.opt&&model.active){enqueue({...model.active,minutes:min});model.active=null}
+  modify();void sync()
+ }
+
+ const guestKey='garden-timer-v1'
+ function fields(p){return {stars:p?.stars||{},harvests:p?.harvests||{}}}
+ async function attach(s,reg){
+  if(model||isActive())throw Error('请先结束当前专注或休息')
+  const key=await crypto.subtle.importKey('raw',Uint8Array.from(s.key.match(/../g),h=>parseInt(h,16)),'AES-GCM',false,['encrypt','decrypt'])
+  const g={key,token:s.token,device:s.device}
+  const remote=await post('sync',{rev:-1},g)
+  let doc=await decode(remote.blob,key)
+  const pending=localStorage.getItem('garden-pending-'+s.id)
+  if(pending&&!reg)try{doc=merge(doc,await decode(pending,key))}catch{throw Error('无法解密待同步记录，保留原数据')}
+  if(model||isActive()||load())throw Error('账号状态已变化，请重新打开')
+  if(!doc.kids.length)doc.kids.push(fresh('小园丁'))
+  const first=doc.kids[0]
+  if(reg)doc.events=guestEvents(first)
+  const next={device:s.device,account:s.id,mask:s.mask,child:first.id,doc,rev:remote.rev,opt:remote.opt,dirty:!remote.rev||!!pending,queue:[],active:null}
+  if(reg&&doc.events.length)localStorage.setItem('garden-imported-'+s.id,first.id)
+  await storage(g)
+  localStorage.setItem(slot,JSON.stringify(next))
+  if(pending)localStorage.removeItem('garden-pending-'+s.id);grant=g;model=next;generation++;setTimerKey('garden-timer-'+s.id)
+  update();void sync()
+ }
+ function setTimerKey(k){
+  key=k;const other=read()
+  Object.assign(state,{end:0,paused:0,mode:'focus',preview:false},fields(other))
+  stopSound();derive();render()
+ }
+ async function detach(expired=false){
+  const m=model
+  if(!m)return
+  if(expired&&m.dirty){
+   // Keep offline changes encrypted and restore only after a successful login of this account.
+   if(grant)try{localStorage.setItem('garden-pending-'+m.account,await encode(m.doc,grant.key))}catch{
+    grant=null;status('登录过期，无法加密保存，请勿关闭页面');return
+   }
+  }
+  if(!live(m))return
+  closing=true;model=null;grant=null;generation++
+  localStorage.removeItem(slot);localStorage.removeItem('garden-timer-'+m.account)
+  await storage(null).catch(()=>{})
+  for(const item of [$('#fruitInfo'),$('#garden'),$('#done')])if(item.open)item.close('cancel')
+  setTimerKey(guestKey);closing=false
+  last=expired?'登录已过期或设备已退出，请重新登录。':'已退出家庭账号。'
+  paint();display()
+ }
+ function draw(html,view='home'){
+  formMode=view
+  dialog.scrollTop=0
+  panel.innerHTML=html+'<p id="famNote" role="alert"></p>'
+ }
+ function button(text,name,style='wide'){return '<button type="button" class="'+style+'" id="'+name+'">'+text+'</button>'}
+ const action=(id,handler)=>{const el=$('#'+id);if(el)el.onclick=async()=>{
+  if(el.disabled)return
+  el.disabled=true
+  try{await handler()}catch(e){error(offline(e))}finally{el.disabled=false}
+ }}
+ function display(){
+  if(!dialog.open&&closing)return
+  const hero='<div class="hero"><svg viewBox="0 0 200 176"><use href="#tomato"/></svg>'
+  const busy=isActive()
+  if(!model){
+   const count=Object.values(state.stars||{}).reduce((a,b)=>a+b,0)
+   draw(hero+'一个手机号，一个家庭</div><p>本机已收获 '+count+' 颗番茄。家长注册后可将它们同步到首个档案。登录已有账号不会自动合并本机记录。</p>'+
+   (busy?'<p>请先结束当前一轮，再登录家庭账号。</p>':button('登录家庭账号','login','wide main')+button('首次使用，注册并同步','register'))+
+   '<p id="syncStatus"></p><p>不登录也能在本机专注。请使用自己的手机号作为账号，不发送短信，不能核验号码归属。登录需要密码。</p><details><summary>数据与隐私</summary><p>家庭同步由家长授权，孩子的小名、头像和专注记录在设备上加密。Cloudflare 可能在境外处理数据。统计需另行开启。运营者为小番茄钟，隐私联系邮箱为 1172972440@qq.com。</p></details>')
+   status(last);action('login',()=>auth('login'));action('register',()=>auth('register'));return
+  }
+  const m=model
+  let guest={}
+  try{guest=JSON.parse(localStorage.getItem(guestKey))||{}}catch{}
+  const canImport=Object.keys(guest.stars||{}).length&&!localStorage.getItem('garden-imported-'+m.account)
+  draw(hero+'我的家庭 · '+m.mask+'</div><div class="kids">'+m.doc.kids.map((p,i)=>{
+   const total=m.doc.events.filter(e=>e.child===p.id&&day(e.end)===day()).length
+   return '<button class="kid" data-profile="'+i+'" aria-pressed="'+(p.id===m.child)+'">'+portrait(p.pic)+p.name+'<small>今天收获 '+total+' 颗</small></button>'
+  }).join('')+'</div>'+
+  (busy?'<p>本轮结束后可切换档案和账号。</p>':'<div class="strip">'+button('＋ 添加档案','addChild','')+button('修改小名与头像','editChild','')+'</div>')+
+  '<div class="meta sheet"><span id="syncStatus"></span>'+button('立即同步','syncNow','')+'</div>'+
+  (!busy&&canImport?button('导入原有本机记录','importHistory'):'')+
+  '<div class="strip">'+button('登录设备','devices','')+button('同步与隐私','privacy','')+'</div>'+
+  (busy?'':'<div class="strip">'+button('退出登录','logout','')+button('注销账号','deleteAccount','danger')+'</div>'))
+  status(last||'准备同步')
+  all('[data-profile]').forEach(b=>{
+   b.disabled=busy
+   b.onclick=()=>{
+    if(isActive()||!live(m))return
+    m.child=m.doc.kids[+b.dataset.profile].id;persist();update();dialog.close()
+   }
+  })
+  action('addChild',()=>edit(false));action('editChild',()=>edit(true))
+  action('syncNow',sync);action('privacy',privacy);action('devices',devices)
+  action('importHistory',()=>{
+   draw('<h2>合并到'+profile().name+'的番茄园？</h2><p>仅导入当前浏览器或应用保存的本机记录。合并后所有已登录设备都可见。本机原记录仍保留。</p>'+button('确认导入','commitImport','wide main')+button('返回','return'),'import')
+   action('commitImport',()=>{
+    const p=profile(),events=guestEvents(p,guest)
+    m.doc=merge(m.doc,{kids:[],events});modify();localStorage.setItem('garden-imported-'+m.account,p.id);display();update();void sync()
+   });action('return',display)
+  })
+  action('logout',async()=>{
+   await sync()
+   if(m.dirty)throw Error('尚有未同步的记录，联网同步后再退出')
+   if(!live(m))return
+   await post('logout',{device:session()});await detach()
+  })
+  action('deleteAccount',()=>auth('delete'))
+ }
+ function edit(existing){
+  const p=existing?profile():null
+  let pic=p?.pic??model.doc.kids.length%faces.length
+  draw('<h2>'+(p?'修改档案':'添加小园丁')+'</h2><input type="text" id="nick" maxlength="5" autocomplete="off" placeholder="小名，最多 5 个字"><div class="strip faces">'+faces.map((f,i)=>'<button data-face="'+i+'" aria-pressed="'+(i===pic)+'" aria-label="头像 '+(i+1)+'">'+portrait(i)+'</button>').join('')+'</div><p>只用小名，不要填写孩子的真实姓名。</p>'+button('保存档案','storeChild','wide main')+button('取消','return'),'edit')
+  $('#nick').value=p?.name||''
+  all('[data-face]').forEach(b=>b.onclick=()=>{pic=+b.dataset.face;all('[data-face]').forEach(t=>t.setAttribute('aria-pressed',t===b))})
+  action('return',display)
+  action('storeChild',()=>{
+   const name=$('#nick').value.trim()
+   if(!safeName(name))throw Error('请选择 1 到 5 个汉字、字母或数字')
+   if(model.doc.kids.some(k=>k.name===name&&k.id!==p?.id))throw Error('家里已经有这个小名了')
+   if(p)Object.assign(byId(model.doc,p.id),{name,pic,ts:Date.now()})
+   else{const kid=fresh(name,pic);model.doc.kids.push(kid);model.child=kid.id}
+   modify();display();update();void sync()
+  })
+ }
+ async function devices(){
+  const m=model,{devices}=await post('devices')
+  if(!live(m))return
+  draw('<h2>登录设备</h2>'+devices.map((d,i)=>'<div class="device"><b>'+({android:'安卓',ios:'iPhone / iPad',web:'浏览器'})[d.platform]+'</b>'+(d.id===session()?'当前设备':button('退出此设备','remove'+i,''))+'</div>').join('')+'<p>远程退出后，该设备下次联网时会清除已登录状态。离线期间，已缓存的记录仍可能可见。</p>'+button('返回','return'),'devices')
+  devices.forEach((d,i)=>action('remove'+i,async()=>{await post('logout',{device:d.id});await devicesPage()}))
+  action('return',display)
+ }
+ const devicesPage=devices
+ function privacy(){
+  draw('<h2>同步与隐私</h2><p>授权设备共享本家庭的所有小名、头像和专注记录。请保管好密码和恢复密钥。退出登录不会删除云端记录。</p><label>参加匿名使用统计<input type="checkbox" id="opt" '+(model.opt?'checked':'')+'></label><p>完全自愿。使用随机编号统计家庭、档案和设备活跃情况，专注日期、次数、时长、来源、声音选择及播放结果。关闭后删除该家庭在线统计记录，不影响家庭同步。看板不显示手机号或儿童明细。</p><p>运营者为小番茄钟，隐私联系邮箱为 1172972440@qq.com。Cloudflare 可能在境外处理数据。注销可删除云端账号与历史。</p>'+button('保存设置','consent','wide main')+button('取消','return'),'privacy')
+  action('return',display)
+  action('consent',async()=>{
+    const m=model;await sync();if(!live(m))return
+    const {opt}=await post('consent',{opt:$('#opt').checked})
+    if(!live(m))return
+    m.opt=opt;if(!opt){m.queue=[];m.active=null;localStorage.removeItem('garden-install-'+m.account)}
+    persist();display();status(opt?'已开启统计':'已关闭统计')
+  })
+ }
+ function auth(mode){
+  if(!api||!crypto.subtle||!window.indexedDB)throw Error('当前环境不能安全登录，请在更新的浏览器中打开。')
+  draw('<iframe title="家长账号" id="familyFrame" sandbox="allow-scripts allow-same-origin allow-forms" referrerpolicy="no-referrer"></iframe>'+button('返回','return'),'auth')
+  action('return',display)
+  const frame=$('#familyFrame')
+  let connected=false
+  const ready=e=>{
+   if(e.origin!==api||e.source!==frame.contentWindow||e.data?.topic!=='garden-mounted')return
+   frame.dataset.ready='yes';connected=true;window.removeEventListener('message',ready)
+  }
+  window.addEventListener('message',ready)
+  setTimeout(()=>{
+    window.removeEventListener('message',ready)
+    if(!connected&&frame.isConnected){
+      display();error('登录服务暂时无法连接。请稍后重试，仍可以在本机使用。')
+    }
+  },16000)
+  frame.onload=()=>frame.contentWindow?.postMessage({topic:'garden-open',mode,platform},api)
+  frame.src=api+'/login'
+ }
+ window.addEventListener('message',async e=>{
+  if(!dialog.open||formMode!=='auth'||e.origin!==api||e.source!==$('#familyFrame')?.contentWindow||e.data?.topic!=='garden-auth')return
+  draw('<p>正在连接家庭…</p>','wait')
+  try{
+   if(e.data.proof&&model){await post('delete',{proof:e.data.proof});localStorage.removeItem('garden-install-'+model.account);localStorage.removeItem('garden-imported-'+model.account);await detach();status('账号已注销');return}
+   await attach(e.data.session,e.data.register)
+   display()
+  }catch(err){display();error(offline(err))}
+ })
+ trigger.onclick=()=>{display();dialog.showModal();void sync()}
+ $('#familyClose').onclick=()=>dialog.close()
+ dialog.addEventListener('close',()=>{panel.replaceChildren();formMode=''})
+ function returnSync(){if(!document.hidden&&navigator.onLine)void sync()}
+ window.addEventListener('online',returnSync)
+ document.addEventListener('visibilitychange',returnSync)
+ $('#gardenBtn').addEventListener('click',returnSync)
+ setInterval(()=>{if(model&&!document.hidden&&(dialog.open||$('#garden').open||model.dirty||model.queue.length))void sync()},30000)
+ setInterval(()=>{if(model&&!document.hidden&&!isActive()&&!dialog.open&&!$('#garden').open)void sync()},180000)
+ window.addEventListener('storage',e=>{
+  if(e.key!==slot)return
+  const incoming=load()
+  if(incoming?.device!==session()){
+   if(window.GardenHost)return
+   location.reload();return
+  }
+  if(incoming&&model){Object.assign(model,incoming);derive();paint()}
+ })
+ if(model){
+  derive();paint()
+  storage().then(g=>{
+    if(g&&g.device===session()){grant=g;void sync()}else void detach(true)
+  }).catch(()=>status('无法读取登录状态'))
+ }
+ return {started,reward}
+}
+
+const familyAccount=createFamily("https://tomato-garden-family.1172972440.workers.dev")
 soundscape.volume(state.volume/100)
 if(!check())render()
 restoreSound()
@@ -1895,7 +2321,7 @@ function updateHint(){
 }
 function stopTest(){
   if(testPlayer){testPlayer.pause();testPlayer.src='';testPlayer=null}
-  if(testURL)URL.revokeObjectURL(testURL)
+  if(testURL){const old=testURL;setTimeout(()=>URL.revokeObjectURL(old),1500)}
   testURL=null
   updateHint()
 }
